@@ -149,6 +149,33 @@ function NoteEntry({ product, kind, title, onSaved }) {
   </RecordDialog>;
 }
 
+function MetricEntry({ product, onSaved }) {
+  return <RecordDialog title="主要指標を記録" buttonLabel="指標を記録" onSave={async form => {
+    const { label, value, unit, period, definition, source, observedAt, freshness } = form;
+    onSaved(await saveRecord(product, {
+      kind: "metric", label, value: value.trim() ? Number(value) : null,
+      period, definition, source, freshForMinutes: Number(freshness),
+      ...(unit.trim() ? {unit} : {}),
+      ...(observedAt ? {observedAt: new Date(observedAt).toISOString()} : {}),
+    }));
+  }}>
+    <label>指標名<input name="label" maxLength={100} required data-first /></label>
+    <div className="record-pair">
+      <label>値<input name="value" type="number" step="any" required /></label>
+      <label>単位（任意）<input name="unit" maxLength={40} /></label>
+    </div>
+    <label>対象期間<input name="period" maxLength={500} required placeholder="例 11月23日〜29日" /></label>
+    <label>定義<input name="definition" maxLength={500} required placeholder="例 期間中に1件以上受け付けた店舗数" /></label>
+    <label>出典<input name="source" maxLength={500} required /></label>
+    <div className="record-pair">
+      <label>取得日時（空欄は現在）<input name="observedAt" type="datetime-local" /></label>
+      <label>鮮度の目安<select name="freshness" defaultValue="10080">
+        <option value="1440">1日</option><option value="10080">7日</option><option value="43200">30日</option>
+      </select></label>
+    </div>
+  </RecordDialog>;
+}
+
 function Reachability({ product, initialHealth }) {
   const [health, setHealth] = useState(initialHealth);
   const [pending, setPending] = useState(false);
@@ -387,7 +414,9 @@ function Directory({ id, name, resources }) {
 }
 
 export function ProductCard({ product, detail = false, showLaunch = false, localState, onLocalStatus }) {
-  const { id, name, links, health, metric } = product;
+  const { id, name, links, health } = product;
+  const [editedMetric, setEditedMetric] = useState(null);
+  const metric = editedMetric ?? product.metric;
   const [editedNotes, setEditedNotes] = useState(null);
   const notes = editedNotes ?? product.notes;
   const noteEntry = (kind, title) => detail
@@ -405,7 +434,8 @@ export function ProductCard({ product, detail = false, showLaunch = false, local
   const href = "/products/" + id;
   const statusPanels = <div className="pair">
     <Reachability product={id} initialHealth={health} />
-    <Observations title="主要指標" group={metric} help={guides.metric} />
+    <Observations title="主要指標" group={metric} help={guides.metric}
+      action={detail ? <MetricEntry product={id} onSaved={setEditedMetric} /> : undefined} />
   </div>;
   const checkPanel = <Notes title="確認事項" notes={detail ? checks : checks.slice(0, 2)} help={guides.check}>
     {noteEntry("check", "確認事項")}

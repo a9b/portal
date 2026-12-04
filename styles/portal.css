@@ -170,3 +170,5 @@ footer span { margin-inline-end: auto; }
 }
 .record-form textarea { resize: vertical; }
 .record-form .local-actions { margin-block: .2rem 0; }
+
+.record-pair { display: grid; gap: .5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); }

@@ -1,6 +1,6 @@
 import { useId, useRef, useState } from "react";
 
-export default function RecordDialog({ id, title, buttonLabel, onSave, children }) {
+export default function RecordDialog({ title, buttonLabel, onSave, children }) {
   const dialog = useRef(null);
   const trigger = useRef(null);
   const form = useRef(null);
@@ -37,7 +37,7 @@ export default function RecordDialog({ id, title, buttonLabel, onSave, children 
       onCancel={event => { if (saving.current) event.preventDefault(); }}
       onClose={() => trigger.current?.focus()}>
       <div className="dialog-heading"><h2 id={titleId}>{title}</h2></div>
-      <form id={id} className="record-form" ref={form} onSubmit={submit}>
+      <form className="record-form" ref={form} onSubmit={submit}>
         {children}
         {error && <p role="alert" className="meta">{error}</p>}
         <div className="local-actions">
@@ -57,8 +57,8 @@ export async function saveRecord(product, data) {
     body: JSON.stringify(data),
   });
   if (res.status === 400 || res.status === 409) {
-    const failure = await res.json();
-    throw new Error(failure.message);
+    const failure = await res.json().catch(() => ({}));
+    throw new Error(failure.message || "入力を確認してください");
   }
   if (!res.ok) throw new Error("保存できませんでした");
   return res.json();

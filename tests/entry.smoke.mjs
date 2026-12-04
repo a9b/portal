@@ -115,9 +115,31 @@ try {
   assert.equal((await fetch(url + "/api/reachability/unknown", {
     method: "POST", headers: {origin: url},
   })).status, 404);
+  const records = url + "/api/records/waitin";
+  const write = (data, origin = url) => fetch(records, {
+    method: "POST", headers: {origin, "content-type": "application/json"}, body: JSON.stringify(data),
+  });
+  assert.equal((await fetch(records)).status, 405);
+  const note = {kind:"check", text:"未回答を確認", source:"定例会"};
+  assert.equal((await write(note, "https://outside.invalid")).status, 403);
+  assert.equal((await write({...note, source:" "})).status, 400);
+  assert.equal((await write(note)).status, 201);
+  assert.match(await (await read("/products/waitin")).text(), /未回答を確認/);
+  const manual = {kind:"metric", label:"週次店舗数", value:0, unit:"店舗", source:"検証台帳",
+    definition:"利用が1件以上の店舗数", period:"4月20日〜26日", freshForMinutes:10080};
+  assert.equal((await write({...manual, value:null})).status, 400);
+  assert.equal((await write({...manual, definition:" "})).status, 400);
+  const writtenMetric = await write(manual);
+  assert.equal(writtenMetric.status, 200);
+  assert.equal((await writtenMetric.json()).items[0].value, 0);
+  assert.equal((await write({...manual, value:99, observedAt:"2026-04-01T00:00:00Z"})).status, 409);
+  assert.match(await (await read("/")).text(), /週次店舗数/);
   const api = await read("/api/context");
   assert.match(api.headers.get("cache-control"), /no-store/);
-  assert.equal((await api.json()).products[0].health.availability, "missing");
+  const fromApi = (await api.json()).products[0];
+  assert.equal(fromApi.health.availability, "missing");
+  assert.equal(fromApi.notes[0].text, note.text);
+  assert.equal(fromApi.metric.items[0].value, 0);
   execFileSync("npm", ["run", "import", "--", "examples/waitin.sample.json"], {
     env,
     stdio: "pipe",
