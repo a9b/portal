@@ -17,6 +17,8 @@ const env = {
   ...process.env,
   PORT: String(port),
   PORTAL_DB: join(dir, "test.sqlite"),
+  PORTAL_GOOGLE_CREDENTIALS: join(dir, "no-google-credentials.json"),
+  PORTAL_MENUTE_GA4_PROPERTY: "",
   NEXT_TELEMETRY_DISABLED: "1",
 };
 const dev = process.argv.includes("--dev");
@@ -115,6 +117,17 @@ try {
   assert.equal((await fetch(url + "/api/reachability/unknown", {
     method: "POST", headers: {origin: url},
   })).status, 404);
+  const analytics = url + "/api/analytics/";
+  assert.equal((await fetch(analytics + "waitin")).status, 405);
+  assert.equal((await fetch(analytics + "waitin", {method:"POST", headers:{origin:"https://foreign.invalid"}})).status, 403);
+  assert.equal((await fetch(analytics + "unknown", {method:"POST", headers:{origin:url}})).status, 404);
+  const analyticsResult = await fetch(analytics + "waitin", {method:"POST", headers:{origin:url}});
+  assert.equal(analyticsResult.status, 200);
+  const report = await analyticsResult.json();
+  assert.equal(report.analytics.results.ga4.state, "authRequired");
+  assert.equal(report.analytics.results.searchConsole.state, "authRequired");
+  assert.equal(report.metric.items.length, 0);
+  assert.match(await (await read("/products/waitin")).text(), /Google認証が必要/);
   const records = url + "/api/records/waitin";
   const write = (data, origin = url) => fetch(records, {
     method: "POST", headers: {origin, "content-type": "application/json"}, body: JSON.stringify(data),

@@ -9,3 +9,6 @@ coverage/
 *.log
 .DS_Store
 local/
+
+google-oauth.json
+client_secret*.json

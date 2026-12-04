@@ -96,8 +96,14 @@ function Panel({ title, help, children, className = "" }) {
 
 function Observations({ title, group, help, action }) {
   return <Panel title={title} help={help}>
-    {group.items.length === 0 ? <p className="empty">未取得</p> : <ul className="readings">
-      {group.items.map(o => {
+    {group.items.length === 0 ? <p className="empty">未取得</p> : <ObservationItems items={group.items} />}
+    {action}
+  </Panel>;
+}
+
+function ObservationItems({ items }) {
+  return <ul className="readings">
+      {items.map(o => {
         const isHealth = o.kind === "health";
         const value = o.monitor ? (o.value === "up" ? "到達" : "到達確認失敗")
           : isHealth ? healthLabels[o.value] : o.value;
@@ -121,9 +127,7 @@ function Observations({ title, group, help, action }) {
           </dl>
         </li>;
       })}
-    </ul>}
-    {action}
-  </Panel>;
+  </ul>;
 }
 
 function Notes({ title, notes, help, children }) {
@@ -417,17 +421,64 @@ function LocalDevelopment({ id, name, local, showOnLoad, compact = false, overvi
   </section>;
 }
 
-function Directory({ id, name, resources }) {
+const analyticsStates = {
+  updated: "取得済み", notConfigured: "プロパティ未設定", authRequired: "Google認証が必要",
+  forbidden: "読み取り権限・API設定を確認", failed: "取得失敗", noData: "対象期間のデータなし",
+  limited: "Google側でデータが制限されています",
+};
+
+function AnalyticsLinks({ id, resources, initial, observations, onMetrics }) {
+  const [analytics, setAnalytics] = useState(initial);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  async function update() {
+    setBusy(true);
+    setMessage("取得中");
+    try {
+      const res = await fetch("/api/analytics/" + id, {method: "POST"});
+      if (!res.ok) throw new Error();
+      const result = await res.json();
+      setAnalytics(result.analytics);
+      onMetrics(result.metric);
+      setMessage("");
+    } catch { setMessage("取得失敗"); }
+    finally { setBusy(false); }
+  }
+  return <Panel title="分析" help="公開サイトの集計です。店舗の稼働指標とは別に扱います。">
+    <ul className="resource-list">
+      {resources.map(r => {
+        const service = r.label === "Google Analytics 4" ? "ga4" : "searchConsole";
+        const latest = analytics.results[service];
+        const label = !analytics.configured[service] ? analyticsStates.notConfigured
+          : analyticsStates[latest?.state] ?? "未取得";
+        return <li key={r.label} className="resource">
+          <div className="resource-row">
+            <NewTabLink href={r.url}>{r.label}</NewTabLink>
+            <span className="resource-type">{label}</span>
+          </div>
+        </li>;
+      })}
+    </ul>
+    {observations.length > 0 && <ObservationItems items={observations} />}
+    <div className="check-actions">
+      <button type="button" className="check-button" onClick={update} disabled={busy}>分析を取得</button>
+      <span className="meta" role="status">{message}</span>
+    </div>
+  </Panel>;
+}
+
+function Directory({ id, name, resources, analytics, observations, onMetrics }) {
   return <section className="detail-band" aria-labelledby="directory-title">
     <h2 id="directory-title">関連リンク</h2>
     <div className="directory">
       {["環境", "サービス", "SNS", "分析"].map(group =>
         group === "SNS" ? <SocialLinks key={group} name={name} resources={resources} /> :
+        group === "分析" ? <AnalyticsLinks key={group} id={id} initial={analytics}
+          resources={resources.filter(r => r.group === group)} observations={observations} onMetrics={onMetrics} /> :
         <Panel key={group} title={group}>
           <ul className="resource-list">
             {resources.filter(r => r.group === group && !["GitHub", "Develop（ローカル）"].includes(r.label)).map(r => {
-              const compact = group === "分析" ? (id === "waitin" ? "製品別・集計未接続" : "共通入口・集計未接続")
-                : r.status.startsWith("共通入口") ? "共通入口・個別未確認" : "製品別";
+              const compact = r.status.startsWith("共通入口") ? "共通入口・個別未確認" : "製品別";
               return <li key={r.label} className="resource">
                 <div className="resource-row">
                   {r.url ? <NewTabLink href={r.url}>{r.label}</NewTabLink> : <span>{r.label}</span>}
@@ -436,7 +487,6 @@ function Directory({ id, name, resources }) {
               </li>;
             })}
           </ul>
-          {group === "分析" && <p className="meta">集計には読み取り権限が必要</p>}
         </Panel>
       )}
     </div>
@@ -447,6 +497,8 @@ export function ProductCard({ product, detail = false, showLaunch = false, local
   const { id, name, links, health } = product;
   const [editedMetric, setEditedMetric] = useState(null);
   const metric = editedMetric ?? product.metric;
+  const analyticsMetrics = metric.items.filter(item => item.sourceService);
+  const operationsMetrics = metric.items.filter(item => !item.sourceService);
   const [editedNotes, setEditedNotes] = useState(null);
   const notes = editedNotes ?? product.notes;
   const noteEntry = (kind, title) => detail
@@ -464,7 +516,7 @@ export function ProductCard({ product, detail = false, showLaunch = false, local
   const href = "/products/" + id;
   const statusPanels = <div className="pair">
     <Reachability product={id} initialHealth={health} detail={detail} />
-    <Observations title="主要指標" group={metric} help={guides.metric}
+    <Observations title="主要指標" group={{items: operationsMetrics}} help={guides.metric}
       action={detail ? <MetricEntry product={id} onSaved={setEditedMetric} /> : undefined} />
   </div>;
   const checkPanel = <Notes title="確認事項" notes={detail ? checks : checks.slice(0, 2)} help={guides.check}>
@@ -479,7 +531,7 @@ export function ProductCard({ product, detail = false, showLaunch = false, local
       {checkPanel}
     </section>
     <LocalDevelopment id={id} name={name} local={product.local} showOnLoad={showLaunch} />
-    <Directory id={id} name={name} resources={product.resources} />
+    <Directory id={id} name={name} resources={product.resources} analytics={product.analytics} observations={analyticsMetrics} onMetrics={setEditedMetric} />
     <section className="detail-band" aria-labelledby="log-title">
       <h2 id="log-title">運用の記録</h2>
       <div className="pair">

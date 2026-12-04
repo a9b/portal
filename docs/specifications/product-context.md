@@ -37,6 +37,10 @@
 
 観測には `kind`、固定キー `key`、人間向け名称 `label`、実測値 `value`、`observedAt`、`source`、鮮度の有効時間 `freshForMinutes`（1〜525600分）が必須。死活観測 `health` は `up / down / degraded / unknown`、指標 `metric` は有限の数値と任意の単位 `unit` を扱う。一つのサイトの死活から、別機能の稼働は推定しない。観測ごとの有効時間を過ぎると値と根拠を残し「古い値」と表示する。画面の再読み込みと API の各取得時に再判定する。
 
+## Google の分析
+
+詳細の「分析を取得」は読み取り専用の手動操作。店舗の業務指標とは別に表示する。設定、期間、未取得時の扱いは [Google の分析集計](google-analytics.md) を参照。
+
 ## AI 向け読み取り
 
 `GET /api/context` は両プロダクトの同一スナップショットを返す。ルートに `schemaVersion`、表示時の `generatedAt`、`products` がある。`generatedAt` と各値の取得日時を区別する。各プロダクトには `id / name / links / notes / health / metric` を含む。観測グループは `availability: missing` と空配列、または `availability: observed` と個々の観測を持つ。各観測の `freshness` は `fresh` または `stale`、`expiresAt` は期限。未知の値をゼロや正常として補完しない。メモがない場合も「確認事項が存在しない」と判断しない。
