@@ -7,12 +7,13 @@ Waitin と menute の確認事項・運営メモ・死活観測・主要指標�
 Mac または Linux、Node.js 24.x、npm を使用する。プロジェクトのルートで実行する。
 
 ```sh
-npm ci
-npm run build
+npm ci  # 初回または依存関係を変更したときのみ
 npm start
 ```
 
-ブラウザで <http://127.0.0.1:3100/> を開く。作業を終えたら Ctrl-C で終了する。開発時は `npm run dev`。ポートは `PORT` で指定できる。通常の起動コマンドはループバックに固定している。ポート転送・トンネル・リバースプロキシや共有ホストでは使用しない。
+ブラウザで <http://127.0.0.1:3100/> を開く。作業を終えたら Ctrl-C で終了する。`npm start` と `npm run dev` は同じ開発モード。画面・スタイルの変更は保存すると開いているブラウザに反映される。API の変更は次のリクエストに反映される。起動処理 `server.mjs` や環境変数を変更した場合は再起動する。
+
+ビルド済みの動作を確認するときだけ `npm run build` のあとに `npm run start:production` を使う。ポートは `PORT` で指定できる。通常の起動コマンドはループバックに固定している。ポート転送・トンネル・リバースプロキシや共有ホストでは使用しない。
 
 初回は製品別の公開リンクとアイコンを表示する。登録した値はローカル SQLite に保存される。Mac の標準保存先は `~/Library/Application Support/9ualia/portal/portal.sqlite`。Dropbox 配下に DB を作らずにソースを管理できる。Linux では `$XDG_DATA_HOME/9ualia/portal/portal.sqlite`（未設定時は `~/.local/share` 配下）。`PORTAL_DB` で保存先を明示する場合、起動と取り込みに同じ**絶対パス**を渡す。
 

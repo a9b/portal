@@ -20,7 +20,7 @@ const env = {
   NEXT_TELEMETRY_DISABLED: "1",
 };
 const dev = process.argv.includes("--dev");
-const child = spawn("npm", dev ? ["run", "dev"] : ["start"], {
+const child = spawn("npm", dev ? ["start"] : ["run", "start:production"], {
   env,
   detached: true,
   stdio: ["ignore", "pipe", "pipe"],
