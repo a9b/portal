@@ -72,7 +72,7 @@ time, .value { font-variant-numeric: tabular-nums; }
 .empty { margin-block: .15rem .2rem; }
 .with-help { position: relative; }
 .field > .help { inset-block-start: .63rem; }
-.field:has(> .help) > h3, .has-hint .resource-row { padding-inline-end: 2.65rem; }
+.field:has(> .help) > h3 { padding-inline-end: 2.65rem; }
 .help { position: absolute; inset-inline-end: 0; inset-block-start: 0; }
 .help:has(.help-text:not([hidden])) { z-index: 3; }
 .help > button {
@@ -119,6 +119,16 @@ time, .value { font-variant-numeric: tabular-nums; }
 .resource:last-child { border-block-end: none; }
 .resource-row a, .resource-row span { min-width: 0; overflow-wrap: anywhere; }
 .resource-row a { font-size: .9rem; }
+.local-development h2 { margin-block-end: .55rem; }
+.local-development .facts { gap: .25rem; font-size: .9rem; }
+.local-command { margin-block: .75rem .55rem; }
+.local-command-head, .local-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .7rem; }
+.local-command-head { justify-content: space-between; margin-block-end: .3rem; }
+.local-command pre {
+  background: var(--note); border-radius: .35rem; margin: 0;
+  padding: .65rem .8rem; overflow-wrap: anywhere; white-space: pre-wrap; font-size: .9rem;
+}
+.local-actions { margin-block-end: .25rem; }
 .social-links { display: flex; flex-wrap: wrap; gap: .45rem; }
 .social-link {
   display: grid; place-items: center; inline-size: 2.75rem; block-size: 2.75rem;

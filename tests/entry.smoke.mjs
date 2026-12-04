@@ -73,6 +73,10 @@ try {
       ), account);
     }
     assert.doesNotMatch(page, /公式アカウント未確認/);
+    assert.match(page, /id="local-title">ローカル開発/);
+    assert.ok(page.includes("cd ~/Dropbox/9ualia/" + id + "\nnpm run dev"));
+    assert.match(page, /コマンドをコピー/);
+    assert.match(page, /href="http:\/\/localhost:3000\/" target="_blank"/);
     const icon = await read("/icons/" + id + ".png");
     assert.match(icon.headers.get("content-type"), /image\/png/);
   }
@@ -104,6 +108,10 @@ try {
   });
   const details = await (await read("/products/waitin")).text();
   const view = await (await read("/api/context")).json();
+  for (const product of view.products) {
+    assert.equal(product.local.directory, "~/Dropbox/9ualia/" + product.id);
+    assert.equal(product.local.devCommand, "npm run dev");
+  }
   const item = view.products[0];
   for (const expected of [
     item.links.admin,

@@ -194,6 +194,45 @@ function SocialLinks({ name, resources }) {
   </Panel>;
 }
 
+function LocalDevelopment({ local }) {
+  const [copyStatus, setCopyStatus] = useState("");
+  const command = ["cd " + local.directory, local.devCommand].join("\n");
+  async function copyCommand() {
+    try {
+      await navigator.clipboard.writeText(command);
+      setCopyStatus("コピーしました");
+    } catch {
+      setCopyStatus("コマンドを選択してコピーしてください");
+    }
+  }
+  return <section className="detail-band local-development" aria-labelledby="local-title">
+    <h2 id="local-title">ローカル開発</h2>
+    <dl className="facts">
+      <div><dt>作業フォルダ</dt><dd><code>{local.directory}</code></dd></div>
+      <div><dt>動作環境</dt><dd>{local.runtime}</dd></div>
+      <div><dt>初回の依存関係</dt><dd>作業フォルダで <code>{local.installCommand}</code></dd></div>
+      <div><dt>初回セットアップ</dt><dd>{local.preparation}</dd></div>
+      <div><dt>手順の原本</dt><dd><code>{local.setupGuide}</code></dd></div>
+    </dl>
+    <div className="local-command">
+      <div className="local-command-head">
+        <h3>起動コマンド</h3>
+        <button type="button" className="check-button" onClick={copyCommand}>コマンドをコピー</button>
+      </div>
+      <pre><code>{command}</code></pre>
+      <span className="meta" role="status">{copyStatus}</span>
+    </div>
+    <div className="local-actions">
+      <NewTabLink href={local.url}>起動後に開く</NewTabLink>
+      <span className="meta"><code>{local.url}</code></span>
+      <span className="meta">停止 <kbd>Ctrl+C</kbd></span>
+    </div>
+    <p className="meta">両製品の既定ポートは3000</p>
+    <p className="meta">両製品を同時に起動する場合は、一方のポートと必要な認証設定を変更してください。</p>
+    <p className="meta">ポータルを別ポートで起動 <code>PORT=3100 npm start</code></p>
+  </section>;
+}
+
 function Directory({ id, name, resources }) {
   return <section className="detail-band" aria-labelledby="directory-title">
     <h2 id="directory-title">関連リンク</h2>
@@ -202,17 +241,14 @@ function Directory({ id, name, resources }) {
         group === "SNS" ? <SocialLinks key={group} name={name} resources={resources} /> :
         <Panel key={group} title={group}>
           <ul className="resource-list">
-            {resources.filter(r => r.group === group && r.label !== "GitHub").map(r => {
-              const develop = r.label.startsWith("Develop");
-              const compact = develop ? "製品起動時のみ"
-                : group === "分析" ? (id === "waitin" ? "製品別・集計未接続" : "共通入口・集計未接続")
+            {resources.filter(r => r.group === group && !["GitHub", "Develop（ローカル）"].includes(r.label)).map(r => {
+              const compact = group === "分析" ? (id === "waitin" ? "製品別・集計未接続" : "共通入口・集計未接続")
                 : r.status.startsWith("共通入口") ? "共通入口・個別未確認" : "製品別";
-              return <li key={r.label} className={"resource" + (develop ? " with-help has-hint" : "")}>
+              return <li key={r.label} className="resource">
                 <div className="resource-row">
                   {r.url ? <NewTabLink href={r.url}>{r.label}</NewTabLink> : <span>{r.label}</span>}
                   <span className="resource-type">{compact}</span>
                 </div>
-                {develop && <Help label={r.label}>製品はポート3000で起動し、ポータルには別のポートを使います。</Help>}
               </li>;
             })}
           </ul>
@@ -249,6 +285,7 @@ export function ProductCard({ product, detail = false }) {
       {statusPanels}
       {checkPanel}
     </section>
+    <LocalDevelopment local={product.local} />
     <Directory id={id} name={name} resources={product.resources} />
     <section className="detail-band" aria-labelledby="log-title">
       <h2 id="log-title">運用の記録</h2>
