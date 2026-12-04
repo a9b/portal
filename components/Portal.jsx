@@ -176,7 +176,36 @@ function MetricEntry({ product, onSaved }) {
   </RecordDialog>;
 }
 
-function Reachability({ product, initialHealth }) {
+function ReachabilityHistory({ entries }) {
+  const dialog = useRef(null);
+  const trigger = useRef(null);
+  const titleId = useId();
+  return <>
+    <button type="button" className="check-button secondary-button" aria-haspopup="dialog"
+      ref={trigger} onClick={() => dialog.current.showModal()}>履歴</button>
+    <dialog className="launch-dialog" ref={dialog} aria-labelledby={titleId}
+      onClose={() => trigger.current?.focus()}>
+      <div className="dialog-heading">
+        <h2 id={titleId}>到達確認の履歴</h2>
+        <button type="button" className="check-button secondary-button"
+          onClick={() => dialog.current.close()}>閉じる</button>
+      </div>
+      <ul className="readings history-list">
+        {entries.map(item => <li key={item.observedAt}>
+          <div className="reading">
+            <Time at={item.observedAt} />
+            <Status tone={item.value === "up" ? "positive" : "warning"}>
+              {item.value === "up" ? "到達" : "到達確認失敗"}
+            </Status>
+          </div>
+          <p className="meta">{item.source}</p>
+        </li>)}
+      </ul>
+    </dialog>
+  </>;
+}
+
+function Reachability({ product, initialHealth, detail }) {
   const [health, setHealth] = useState(initialHealth);
   const [pending, setPending] = useState(false);
   const [status, setStatus] = useState("");
@@ -198,6 +227,7 @@ function Reachability({ product, initialHealth }) {
     help="管理画面や業務機能の正常性を確認する機能ではありません。"
     action={<div className="check-actions">
       <button type="button" className="check-button" onClick={check} disabled={pending}>今すぐ到達確認</button>
+      {detail && health.history?.length > 0 && <ReachabilityHistory entries={health.history} />}
       <span className="meta">手動確認・公開トップのみ</span>
       <span className="meta" role="status">{status}</span>
     </div>}
@@ -433,7 +463,7 @@ export function ProductCard({ product, detail = false, showLaunch = false, local
   };
   const href = "/products/" + id;
   const statusPanels = <div className="pair">
-    <Reachability product={id} initialHealth={health} />
+    <Reachability product={id} initialHealth={health} detail={detail} />
     <Observations title="主要指標" group={metric} help={guides.metric}
       action={detail ? <MetricEntry product={id} onSaved={setEditedMetric} /> : undefined} />
   </div>;

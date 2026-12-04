@@ -172,3 +172,8 @@ footer span { margin-inline-end: auto; }
 .record-form .local-actions { margin-block: .2rem 0; }
 
 .record-pair { display: grid; gap: .5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); }
+
+.history-list { margin-block-start: .55rem; }
+.history-list li { padding-block: .25rem; border-block-end: 1px solid var(--line); }
+.history-list li:last-child { border: 0; }
+.history-list p { overflow-wrap: anywhere; }

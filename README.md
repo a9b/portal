@@ -19,7 +19,9 @@ npm start
 
 ## 登録と参照
 
-確認した URL・出典・値をローカル JSON に記入し、`npm run import -- /absolute/path/to/product.json` で登録する。ファイル形式と更新対象は[現在仕様](docs/specifications/product-context.md)を参照。リンク登録や観測の表示を試す場合は、架空データ用の一時 DB を使う。
+日々の確認事項・運用メモと主要指標は製品詳細から記録できる。公開トップの到達履歴も詳細から参照する。
+
+一括登録する URL・出典・値はローカル JSON に記入し、`npm run import -- /absolute/path/to/product.json` で登録する。ファイル形式と更新対象は[現在仕様](docs/specifications/product-context.md)を参照。リンク登録や観測の表示を試す場合は、架空データ用の一時 DB を使う。
 
 ```sh
 export PORTAL_DB="$(mktemp -d)/sample.sqlite"

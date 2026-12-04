@@ -4,6 +4,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { appendNote, importProduct, saveReachability, snapshot } from "../lib/store.mjs";
+import { DatabaseSync } from "node:sqlite";
 import { allowedRequest } from "../lib/access.mjs";
 
 const at = "2026-05-01T00:00:00Z";
@@ -38,7 +39,7 @@ test("初回は確認済みのリンクを表示し、観測値は未取得と�
   for (const p of view.products) {
     assert.equal(p.links.production, "https://" + p.id + ".app/");
     assert.ok(p.links.admin.startsWith("https://"));
-    assert.deepEqual(p.health, { availability: "missing", items: [] });
+    assert.deepEqual(p.health, { availability: "missing", items: [], history: [] });
     assert.deepEqual(p.metric, { availability: "missing", items: [] });
     assert.equal(p.notes.length, 0);
   }
@@ -153,4 +154,22 @@ test("メモの追記は既存行と他製品を変えず、内容・出典を�
   assert.equal(notes[0].source, recent.source);
   assert.deepEqual(get().notes, notes);
   assert.equal(snapshot(now).products[1].notes.length, 0);
+});
+
+test("手動履歴は旧版の最新結果を引き継ぎ、製品別に最新30件を保持する", () => {
+  const legacy = new DatabaseSync(process.env.PORTAL_DB);
+  legacy.exec("CREATE TABLE portal_reachability (product TEXT PRIMARY KEY, observedAt TEXT, source TEXT, value TEXT)");
+  const up = {observedAt: new Date(now).toISOString(), source:"旧記録", value:"up"};
+  legacy.prepare("INSERT INTO portal_reachability VALUES (?,?,?,?)").run("waitin", up.observedAt, up.source, up.value);
+  legacy.close();
+  assert.deepEqual(get().health.history, [up]);
+  const down = {observedAt: new Date(now + 1000).toISOString(), source:"通信失敗", value:"down"};
+  saveReachability("waitin", down);
+  assert.deepEqual(get(now + 1000).health.history, [down, up]);
+  for (let i = 2; i <= 30; i++) saveReachability("waitin", {...up, observedAt: new Date(now + i * 1000).toISOString()});
+  const view = snapshot(now + 30000);
+  assert.equal(view.products[0].health.history.length, 30);
+  assert.deepEqual(view.products[0].health.history.at(-1), down);
+  assert.equal(view.products[0].health.history[0].observedAt, view.products[0].health.items[0].observedAt);
+  assert.deepEqual(view.products[1].health.history, []);
 });
