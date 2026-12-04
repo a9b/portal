@@ -6,13 +6,9 @@ export default function Home({ view }) {
   return (
     <Layout title="プロダクト一覧">
       <div className="heading">
-        <div>
-          <h1>プロダクト一覧</h1>
-          <p>確認事項と観測結果をプロダクトごとに確認できます。</p>
-        </div>
+        <h1>プロダクト一覧</h1>
         <div className="timestamp">
-          表示時刻
-          <br />
+          <span>表示時刻</span>
           <Time at={view.generatedAt} />
         </div>
       </div>

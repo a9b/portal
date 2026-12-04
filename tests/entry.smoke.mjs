@@ -68,6 +68,9 @@ try {
   assert.match(waitinDirectory, /resource_id=sc-domain%3Awaitin.app/);
   assert.match(waitinDirectory, /a400017616p544147674/);
   assert.match(waitinDirectory, /今すぐ到達確認/);
+  assert.match(waitinDirectory, /<details class="help"><summary aria-label="主要指標の補足"/);
+  assert.doesNotMatch(waitinDirectory, /<details[^>]*\sopen/);
+  assert.ok(waitinDirectory.indexOf("運用状況") < waitinDirectory.indexOf("関連リンク"));
   assert.equal((await fetch(url + "/api/reachability/waitin")).status, 405);
   assert.equal((await fetch(url + "/api/reachability/waitin", {method: "POST"})).status, 403);
   assert.equal((await fetch(url + "/api/reachability/waitin", {

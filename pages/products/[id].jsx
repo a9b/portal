@@ -5,7 +5,7 @@ export const getServerSideProps = (context) => readPage(context);
 export default function Detail({ product }) {
   return (
     <Layout title={product.name}>
-      <nav aria-label="パンくず">
+      <nav className="breadcrumb" aria-label="パンくず">
         <a href="/">プロダクト一覧</a>
         <span> / </span>
         {product.name}
