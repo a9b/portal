@@ -9,7 +9,7 @@
 
 対象は米国太平洋時間の当日を起点に10日前から4日前までの7日間（両端を含む）。GA4 は同じ日付範囲をプロパティのタイムゾーンで集計する。画面には期間・定義・出典・取得日時を出す。権限エラー、通信エラー、データなし、GA4 のしきい値/サンプリングによる制限は別状態とし、成功したサービスだけを保存する。既存値は失敗時に消さず、取得時刻から24時間で「古い値」とする。空の応答をゼロに置き換えない。
 
-Waitin GA4 は指定のプロパティ `544147674` を固定。Search Console は `sc-domain:waitin.app` と `sc-domain:menute.app`。menute の GA4 は数値のプロパティ ID を `PORTAL_MENUTE_GA4_PROPERTY` として起動時に設定する（`G-` で始まる測定 ID ではない）。
+GA4 は Waitin `544147674`、menute `567287417` の数値プロパティ ID を台帳で固定する。menute の計測用測定 ID `G-4TJG78BZG9` は読み取り API に使わない。Search Console は `sc-domain:waitin.app` と `sc-domain:menute.app`。
 
 ## 読み取り認証
 

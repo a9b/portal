@@ -3,7 +3,7 @@ import { afterEach, beforeEach, test } from "node:test";
 import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { readAnalytics, reportDates, scopes, tokenUrl } from "../lib/google-analytics.mjs";
+import { analyticsProfile, readAnalytics, reportDates, scopes, tokenUrl } from "../lib/google-analytics.mjs";
 import { saveAnalytics, snapshot } from "../lib/store.mjs";
 
 const now = Date.parse("2026-12-04T07:59:00Z");
@@ -12,7 +12,6 @@ beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), "portal-google-test-"));
   process.env.PORTAL_GOOGLE_CREDENTIALS = join(dir, "credentials.json");
   process.env.PORTAL_DB = join(dir, "test.sqlite");
-  delete process.env.PORTAL_MENUTE_GA4_PROPERTY;
 });
 afterEach(() => {
   delete process.env.PORTAL_GOOGLE_CREDENTIALS;
@@ -31,11 +30,12 @@ test("集計範囲は太平洋時間で10日前から4日前の7日間", () => {
   assert.deepEqual(reportDates(now + 60000), {startDate:"2026-11-24",endDate:"2026-11-30"});
 });
 
-test("設定がなければ外部に接続せず、menute GA4 の未設定を区別する", async () => {
+test("認証がなければ外部に接続せず、両製品の個別プロパティは設定済み", async () => {
   let calls = 0;
   const request = () => { ++calls; throw new Error(); };
   const result = await readAnalytics("menute", {now, request});
-  assert.deepEqual(result.map(r=>r.state), ["notConfigured", "authRequired"]);
+  assert.deepEqual(result.map(r=>r.state), ["authRequired", "authRequired"]);
+  assert.deepEqual(analyticsProfile("menute"), {ga4:"567287417",searchConsole:"sc-domain:menute.app"});
   assert.equal(calls, 0);
 });
 

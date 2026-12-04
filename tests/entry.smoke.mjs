@@ -18,7 +18,6 @@ const env = {
   PORT: String(port),
   PORTAL_DB: join(dir, "test.sqlite"),
   PORTAL_GOOGLE_CREDENTIALS: join(dir, "no-google-credentials.json"),
-  PORTAL_MENUTE_GA4_PROPERTY: "",
   NEXT_TELEMETRY_DISABLED: "1",
 };
 const dev = process.argv.includes("--dev");
@@ -101,6 +100,7 @@ try {
   const waitinDirectory = await (await read("/products/waitin")).text();
   assert.match(waitinDirectory, /resource_id=sc-domain%3Awaitin.app/);
   assert.match(waitinDirectory, /a400017616p544147674/);
+  assert.match(await (await read("/products/menute")).text(), /#\/p567287417\/reports\/reportinghub/);
   assert.match(waitinDirectory, /今すぐ到達確認/);
   assert.match(waitinDirectory, /<button type="button" aria-label="主要指標の補足" aria-describedby="[^"]+"/);
   assert.match(waitinDirectory, /role="tooltip" hidden=""/);
