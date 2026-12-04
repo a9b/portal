@@ -3,7 +3,7 @@ import { afterEach, beforeEach, test } from "node:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { importProduct, saveReachability, snapshot } from "../lib/store.mjs";
+import { appendNote, importProduct, saveReachability, snapshot } from "../lib/store.mjs";
 import { allowedRequest } from "../lib/access.mjs";
 
 const at = "2026-05-01T00:00:00Z";
@@ -140,4 +140,17 @@ test("製品の起動候補ポートは他製品と重複しない", () => {
   ]);
   assert.equal(new Set(ports).size, ports.length);
   assert.ok(ports.every(port => Number.isInteger(port) && port > 1024 && port < 65536));
+});
+
+test("メモの追記は既存行と他製品を変えず、内容・出典を保持する", () => {
+  const existing = {kind: "update", text: "既存", source: "記録"};
+  appendNote("waitin", existing, now);
+  assert.throws(() => appendNote("waitin", {...existing, source: " "}, now));
+  const recent = {kind: "check", text: "担当確認\n来週まで", source: "運用会議"};
+  const notes = appendNote("waitin", recent, now);
+  assert.equal(notes.length, 2);
+  assert.equal(notes[0].text, recent.text);
+  assert.equal(notes[0].source, recent.source);
+  assert.deepEqual(get().notes, notes);
+  assert.equal(snapshot(now).products[1].notes.length, 0);
 });

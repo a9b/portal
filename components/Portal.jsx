@@ -1,5 +1,6 @@
 import { portalRepository } from "../lib/catalog.mjs";
 import Head from "next/head";
+import RecordDialog, { saveRecord } from "./RecordDialog";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 
 const displayTime = new Intl.DateTimeFormat("ja-JP", {
@@ -138,6 +139,14 @@ function Notes({ title, notes, help, children }) {
     </ul>}
     {children}
   </Panel>;
+}
+
+function NoteEntry({ product, kind, title, onSaved }) {
+  return <RecordDialog title={title + "を追加"} buttonLabel={title + "を追加"}
+    onSave={async values => onSaved(await saveRecord(product, {kind, ...values}))}>
+    <label>内容<textarea name="text" rows={4} maxLength={2000} required data-first /></label>
+    <label>出典<input name="source" maxLength={500} required placeholder="例 運用会議 12/4" /></label>
+  </RecordDialog>;
 }
 
 function Reachability({ product, initialHealth }) {
@@ -378,7 +387,12 @@ function Directory({ id, name, resources }) {
 }
 
 export function ProductCard({ product, detail = false, showLaunch = false, localState, onLocalStatus }) {
-  const { id, name, links, health, metric, notes } = product;
+  const { id, name, links, health, metric } = product;
+  const [editedNotes, setEditedNotes] = useState(null);
+  const notes = editedNotes ?? product.notes;
+  const noteEntry = (kind, title) => detail
+    ? <NoteEntry product={id} kind={kind} title={title} onSaved={setEditedNotes} />
+    : null;
   const checks = notes.filter(n => n.kind === "check");
   const guides = {
     check: "記入例 承認担当と回答期限",
@@ -394,6 +408,7 @@ export function ProductCard({ product, detail = false, showLaunch = false, local
     <Observations title="主要指標" group={metric} help={guides.metric} />
   </div>;
   const checkPanel = <Notes title="確認事項" notes={detail ? checks : checks.slice(0, 2)} help={guides.check}>
+    {noteEntry("check", "確認事項")}
     {!detail && checks.length > 2 && <a className="more" href={href}>確認事項をすべて見る（{checks.length}件）</a>}
   </Notes>;
   if (detail) return <>
@@ -408,8 +423,8 @@ export function ProductCard({ product, detail = false, showLaunch = false, local
     <section className="detail-band" aria-labelledby="log-title">
       <h2 id="log-title">運用の記録</h2>
       <div className="pair">
-        <Notes title="直近の状況" notes={notes.filter(n => n.kind === "update")} help={guides.update} />
-        <Notes title="判断と経緯" notes={notes.filter(n => n.kind === "decision")} help={guides.decision} />
+        <Notes title="直近の状況" notes={notes.filter(n => n.kind === "update")} help={guides.update}>{noteEntry("update", "直近の状況")}</Notes>
+        <Notes title="判断と経緯" notes={notes.filter(n => n.kind === "decision")} help={guides.decision}>{noteEntry("decision", "判断と経緯")}</Notes>
       </div>
     </section>
   </>;
