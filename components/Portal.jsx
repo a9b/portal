@@ -1,6 +1,6 @@
 import { portalRepository } from "../lib/catalog.mjs";
 import Head from "next/head";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 
 const displayTime = new Intl.DateTimeFormat("ja-JP", {
   timeZone: "Asia/Tokyo", dateStyle: "medium", timeStyle: "short",
@@ -9,6 +9,10 @@ const healthLabels = { up: "正常", down: "停止", degraded: "一部障害", u
 
 export function Time({ at }) {
   return <time dateTime={at} title={at}>{displayTime.format(new Date(at))} JST</time>;
+}
+
+function NewTabLink(props) {
+  return <a {...props} target="_blank" rel="noopener noreferrer" />;
 }
 
 export function Layout({ title, children }) {
@@ -28,17 +32,42 @@ export function Layout({ title, children }) {
     <main id="main">{children}</main>
     <footer>
       <span>クオリア 運営ポータル</span>
-      <a href={portalRepository} rel="noreferrer">ポータルの GitHub</a>
-      <a href="/api/context">AI 用 JSON</a>
+      <NewTabLink href={portalRepository}>ポータルの GitHub</NewTabLink>
+      <NewTabLink href="/api/context">AI 用 JSON</NewTabLink>
     </footer>
   </>;
 }
 
 function Help({ label, children }) {
-  return <details className="help">
-    <summary aria-label={label + "の補足"} title={label + "の補足"}><span aria-hidden="true">?</span></summary>
-    <div className="help-text">{children}</div>
-  </details>;
+  const id = useId();
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
+  const shown = (hovered || focused) && !dismissed;
+  useEffect(() => {
+    if (!shown) return;
+    function dismiss(event) {
+      if (event.key === "Escape") setDismissed(true);
+    }
+    window.addEventListener("keydown", dismiss);
+    return () => window.removeEventListener("keydown", dismiss);
+  }, [shown]);
+  return <span className="help"
+    onPointerEnter={event => {
+      if (event.pointerType !== "touch") {
+        setHovered(true);
+        setDismissed(false);
+      }
+    }}
+    onPointerLeave={() => setHovered(false)}>
+    <button type="button" aria-label={label + "の補足"} aria-describedby={id}
+      onFocus={() => { setFocused(true); setDismissed(false); }}
+      onBlur={() => setFocused(false)}
+      onClick={event => { event.currentTarget.focus(); setDismissed(false); }}>
+      <span aria-hidden="true">?</span>
+    </button>
+    <span className="help-text" id={id} role="tooltip" hidden={!shown}>{children}</span>
+  </span>;
 }
 
 function Status({ children, tone = "neutral" }) {
@@ -48,10 +77,10 @@ function Status({ children, tone = "neutral" }) {
 export function Links({ links, repository }) {
   return <nav className="links" aria-label="主要リンク">
     {Object.entries({ production: "本番サイト", admin: "管理画面" }).map(([role, label]) =>
-      links[role] ? <a key={role} href={links[role]} rel="noreferrer">{label}</a>
+      links[role] ? <NewTabLink key={role} href={links[role]}>{label}</NewTabLink>
         : <span key={role}>{label} <small>未設定</small></span>
     )}
-    <a href={repository} rel="noreferrer" aria-label="製品の GitHub">GitHub</a>
+    <NewTabLink href={repository} aria-label="製品の GitHub">GitHub</NewTabLink>
   </nav>;
 }
 
@@ -74,23 +103,21 @@ function Observations({ title, group, help, action }) {
         const tone = !isHealth ? "neutral" : o.value === "up" ? "positive"
           : o.value === "down" ? "warning" : "neutral";
         const label = o.monitor ? "公開トップ" : o.label;
-        return <li className="reading-item with-help" key={(o.monitor ? "monitor:" : "import:") + o.key}>
+        return <li className="reading-item" key={(o.monitor ? "monitor:" : "import:") + o.key}>
           <div className="reading">
             <strong>{label}</strong>
             {isHealth ? <Status tone={tone}>{value}</Status>
               : <span className="value">{value}{o.unit && " " + o.unit}</span>}
             {o.freshness === "stale" && <Status tone="warning">古い値</Status>}
           </div>
-          <Help label={label + "の出典・取得日時"}>
-            <dl className="facts">
-              <dt>取得日時</dt><dd><Time at={o.observedAt} /></dd>
-              <dt>出典</dt><dd>{o.source}</dd>
-              {o.kind === "metric" && <>
-                <dt>定義</dt><dd>{o.definition || "未登録"}</dd>
-                <dt>対象期間</dt><dd>{o.period || "未登録"}</dd>
-              </>}
-            </dl>
-          </Help>
+          <dl className="facts meta">
+            <div><dt>取得日時</dt><dd><Time at={o.observedAt} /></dd></div>
+            <div><dt>出典</dt><dd>{o.source}</dd></div>
+            {o.kind === "metric" && <>
+              <div><dt>対象期間</dt><dd>{o.period || "未登録"}</dd></div>
+              <div><dt>定義</dt><dd>{o.definition || "未登録"}</dd></div>
+            </>}
+          </dl>
         </li>;
       })}
     </ul>}
@@ -101,14 +128,12 @@ function Observations({ title, group, help, action }) {
 function Notes({ title, notes, help, children }) {
   return <Panel title={title} help={help}>
     {notes.length === 0 ? <p className="empty">未登録</p> : <ul className="notes">
-      {notes.map((n, i) => <li className="note-item with-help" key={i}>
+      {notes.map((n, i) => <li className="note-item" key={i}>
         <div className="note">{n.text}</div>
-        <Help label={title + " " + (i + 1) + "件目の出典・取得日時"}>
-          <dl className="facts">
-            <dt>取得日時</dt><dd><Time at={n.observedAt} /></dd>
-            <dt>出典</dt><dd>{n.source}</dd>
-          </dl>
-        </Help>
+        <dl className="facts meta">
+          <div><dt>取得日時</dt><dd><Time at={n.observedAt} /></dd></div>
+          <div><dt>出典</dt><dd>{n.source}</dd></div>
+        </dl>
       </li>)}
     </ul>}
     {children}
@@ -121,22 +146,23 @@ function Reachability({ product, initialHealth }) {
   const [status, setStatus] = useState("");
   async function check() {
     setPending(true);
-    setStatus("確認中…");
+    setStatus("確認中");
     try {
       const res = await fetch("/api/reachability/" + product, { method: "POST" });
       if (!res.ok) throw new Error("確認結果を保存できませんでした");
       setHealth(await res.json());
-      setStatus("今回の確認結果を表示しました。");
+      setStatus("確認結果を更新");
     } catch {
-      setStatus("確認できませんでした。再試行してください。");
+      setStatus("確認失敗 もう一度お試しください");
     } finally {
       setPending(false);
     }
   }
   return <Observations title="死活観測" group={health}
-    help={<p>ボタンを押したときだけ、公開トップへの到達を確認します。管理画面や業務機能は対象外です。</p>}
+    help="管理画面や業務機能の正常性を確認する機能ではありません。"
     action={<div className="check-actions">
       <button type="button" className="check-button" onClick={check} disabled={pending}>今すぐ到達確認</button>
+      <span className="meta">手動確認・公開トップのみ</span>
       <span className="meta" role="status">{status}</span>
     </div>}
   />;
@@ -147,23 +173,24 @@ function Directory({ id, resources }) {
     <h2 id="directory-title">関連リンク</h2>
     <div className="directory">
       {["環境", "サービス", "SNS", "分析"].map(group =>
-        <Panel key={group} title={group} help={group === "分析" ? <p>
-          {id === "waitin" ? "集計値は未取得。取得には読み取り権限が必要です。" : "集計値は未取得。対象プロパティと読み取り権限の確認が必要です。"}
-        </p> : null}>
+        <Panel key={group} title={group}>
           <ul className="resource-list">
             {resources.filter(r => r.group === group && r.label !== "GitHub").map(r => {
-              const compact = r.label.startsWith("Develop") ? "ローカル用"
-                : r.status.startsWith("共通入口") ? "共通入口" : "製品別";
-              const hint = r.label.startsWith("Develop") ? r.status : null;
-              return <li key={r.label} className={"resource with-help" + (hint ? " has-hint" : "")}>
+              const develop = r.label.startsWith("Develop");
+              const compact = develop ? "製品起動時のみ"
+                : group === "分析" ? (id === "waitin" ? "製品別・集計未接続" : "共通入口・集計未接続")
+                : group === "SNS" ? "共通入口・公式アカウント未確認"
+                : r.status.startsWith("共通入口") ? "共通入口・個別未確認" : "製品別";
+              return <li key={r.label} className={"resource" + (develop ? " with-help has-hint" : "")}>
                 <div className="resource-row">
-                  {r.url ? <a href={r.url} rel="noreferrer">{r.label}</a> : <span>{r.label}</span>}
+                  {r.url ? <NewTabLink href={r.url}>{r.label}</NewTabLink> : <span>{r.label}</span>}
                   <span className="resource-type">{compact}</span>
                 </div>
-                {hint && <Help label={r.label}><p>{hint}</p></Help>}
+                {develop && <Help label={r.label}>製品はポート3000で起動し、ポータルには別のポートを使います。</Help>}
               </li>;
             })}
           </ul>
+          {group === "分析" && <p className="meta">集計には読み取り権限が必要</p>}
         </Panel>
       )}
     </div>
@@ -174,19 +201,19 @@ export function ProductCard({ product, detail = false }) {
   const { id, name, links, health, metric, notes } = product;
   const checks = notes.filter(n => n.kind === "check");
   const guides = {
-    check: "未決の問い、担当者、回答期限を記録します。",
+    check: "記入例 承認担当と回答期限",
     metric: id === "waitin"
-      ? "候補は週次稼働店舗数。受付があった店舗を重複なしで数え、期間・出典・取得日時を添えます。"
-      : "候補は週次閲覧店舗数。公開メニューが直近7日で閲覧された店舗を重複なしで数え、期間・出典・取得日時を添えます。",
-    update: "リリースや障害など、実際に起きた変化を記録します。日時・影響・出典を添えます。",
-    decision: "決めたこと、理由、見送った案、再検討する条件を記録します。",
+      ? "指標の例 週次稼働店舗数"
+      : "指標の例 週次閲覧店舗数",
+    update: "記入例 リリースや障害の影響",
+    decision: "記入例 見送った案と再検討の条件",
   };
   const href = "/products/" + id;
   const statusPanels = <div className="pair">
     <Reachability product={id} initialHealth={health} />
-    <Observations title="主要指標" group={metric} help={<p>{guides.metric}</p>} />
+    <Observations title="主要指標" group={metric} help={guides.metric} />
   </div>;
-  const checkPanel = <Notes title="確認事項" notes={detail ? checks : checks.slice(0, 2)} help={<p>{guides.check}</p>}>
+  const checkPanel = <Notes title="確認事項" notes={detail ? checks : checks.slice(0, 2)} help={guides.check}>
     {!detail && checks.length > 2 && <a className="more" href={href}>確認事項をすべて見る（{checks.length}件）</a>}
   </Notes>;
   if (detail) return <>
@@ -200,8 +227,8 @@ export function ProductCard({ product, detail = false }) {
     <section className="detail-band" aria-labelledby="log-title">
       <h2 id="log-title">運用の記録</h2>
       <div className="pair">
-        <Notes title="直近の状況" notes={notes.filter(n => n.kind === "update")} help={<p>{guides.update}</p>} />
-        <Notes title="判断と経緯" notes={notes.filter(n => n.kind === "decision")} help={<p>{guides.decision}</p>} />
+        <Notes title="直近の状況" notes={notes.filter(n => n.kind === "update")} help={guides.update} />
+        <Notes title="判断と経緯" notes={notes.filter(n => n.kind === "decision")} help={guides.decision} />
       </div>
     </section>
   </>;

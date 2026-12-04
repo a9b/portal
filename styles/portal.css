@@ -71,25 +71,30 @@ time, .value { font-variant-numeric: tabular-nums; }
 .card > .field, .detail-band > .pair + .field { margin-block-start: .85rem; }
 .empty { margin-block: .15rem .2rem; }
 .with-help { position: relative; }
-.field > .help > summary { inset-block-start: .63rem; }
-.field:has(> .help) > h3, .reading, .note-item > .note, .has-hint .resource-row { padding-inline-end: 2.65rem; }
-.help > summary {
-  list-style: none; position: absolute; inset-inline-end: 0; inset-block-start: 0;
-  display: grid; place-items: center; width: 2.35rem; min-height: 2rem; border-radius: .25rem; cursor: pointer;
+.field > .help { inset-block-start: .63rem; }
+.field:has(> .help) > h3, .has-hint .resource-row { padding-inline-end: 2.65rem; }
+.help { position: absolute; inset-inline-end: 0; inset-block-start: 0; }
+.help:has(.help-text:not([hidden])) { z-index: 3; }
+.help > button {
+  display: grid; place-items: center; width: 2.35rem; min-height: 2rem;
+  border: 0; border-radius: .25rem; padding: 0; background: transparent; cursor: help;
 }
-.help > summary::-webkit-details-marker { display: none; }
-.help > summary > span {
+.help > button > span {
   display: grid; place-items: center; width: 1.3rem; height: 1.3rem; border: 1px solid var(--muted);
   border-radius: 50%; color: var(--muted); font-size: .75rem; font-weight: 700; line-height: 1;
 }
-.help[open] > summary > span, .help > summary:hover > span { background: var(--accent-soft); color: var(--accent); }
+.help > button:is(:hover, :focus-visible) > span { background: var(--accent-soft); color: var(--accent); }
 .help-text {
-  margin-block: .27rem .5rem; padding: .55rem .75rem; max-width: 56ch; background: var(--note);
-  border-inline-start: 2px solid var(--line); color: var(--muted); font-size: .85rem;
+  position: absolute; inset-block-start: 100%; inset-inline-end: 0;
+  width: max-content; max-width: min(19rem, calc(100vw - 3.5rem));
+  padding: .4rem .65rem; border-radius: .35rem;
+  background: var(--ink); color: var(--surface); font-size: .84rem; line-height: 1.5;
   overflow-wrap: anywhere; text-wrap: pretty;
 }
+.facts { display: grid; gap: .08rem; }
+.facts div { display: flex; flex-wrap: wrap; column-gap: .5rem; }
 .facts dt { font-weight: 650; }
-.facts dd + dt { margin-block-start: .32rem; }
+.facts dd { min-width: 0; overflow-wrap: anywhere; }
 .readings > li + li, .notes > li + li { margin-block-start: .6rem; }
 .reading, .resource-row { gap: .15rem .55rem; min-height: 2.05rem; align-content: center; }
 .reading strong { font-size: .9rem; overflow-wrap: anywhere; min-width: 0; }
@@ -125,5 +130,5 @@ footer span { margin-inline-end: auto; }
   .bar { gap: .4rem .65rem; }
   main { padding-block: 1.25rem 2rem; }
   .card, .detail-band { padding: .85rem 1rem; }
-  .help > summary { min-height: 2.2rem; }
+  .help > button { min-height: 2.2rem; }
 }
