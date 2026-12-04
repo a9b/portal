@@ -1,3 +1,4 @@
+import { portalRepository } from "../lib/catalog.mjs";
 import Head from "next/head";
 
 const displayTime = new Intl.DateTimeFormat("ja-JP", {
@@ -40,6 +41,7 @@ export function Layout({ title, children }) {
       <main>{children}</main>
       <footer>
         <span>クオリア · 運営ポータル</span>
+        <a href={portalRepository} rel="noreferrer">ポータルの GitHub</a>
         <a href="/api/context">AI 用 JSON ↗</a>
       </footer>
     </>
@@ -74,14 +76,15 @@ export function Observations({ title, group }) {
       ) : (
         <ul>
           {group.items.map((o) => (
-            <li key={o.key}>
+            <li key={(o.monitor ? "monitor:" : "import:") + o.key}>
               <div className="reading">
                 <strong>{o.label}</strong>
                 <span className="value">
-                  {o.kind === "health" ? healthLabels[o.value] : o.value}
+                  {o.monitor ? (o.value === "up" ? "到達" : "到達確認失敗") : o.kind === "health" ? healthLabels[o.value] : o.value}
                   {o.unit && " " + o.unit}
                 </span>
               </div>
+              {o.kind === "metric" && <p className="meta">定義 {o.definition || "未登録"} · 対象期間 {o.period || "未登録"}</p>}
               <p className="meta">
                 <span className={o.freshness === "stale" ? "stale" : "fresh"}>
                   {o.freshness === "stale" ? "古い値" : "有効期間内"}
@@ -126,7 +129,7 @@ export function ProductCard({ product, detail = false }) {
       {!detail && (
         <div className="cardhead">
           <div className={"mark " + id} aria-hidden="true">
-            {name[0]}
+            <img src={product.icon} width="40" height="40" alt="" />
           </div>
           <h2>
             <a href={"/products/" + id}>{name}</a>
@@ -142,6 +145,20 @@ export function ProductCard({ product, detail = false }) {
       )}
       <div className="body">
         <Links links={links} />
+        <a href={product.repository} rel="noreferrer">製品の GitHub</a>
+        {detail && <div className="directory">
+          {["環境","サービス","SNS","分析"].map(group => <section key={group}>
+            <h3>{group}</h3>
+            <ul>{product.resources.filter(r => r.group === group && r.label !== "GitHub").map(r =>
+              <li key={r.label}>{r.url ? <a href={r.url} rel="noreferrer">{r.label}</a> : r.label} <small>{r.status}</small></li>)}</ul>
+            {group === "分析" && <p>集計値は未取得。対象プロパティと読み取り権限の確認が必要です。</p>}
+          </section>)}
+          <section><h3>記入ガイド</h3>
+            <p>確認事項には未決の問い、担当者、回答期限を記録します。</p>
+            <p>主要指標の候補は{product.id === "waitin" ? "週次稼働店舗数（受付のあった店舗の重複なし件数）" : "週次閲覧店舗数（公開メニューが直近7日に1回以上閲覧された店舗の重複なし件数）"}。対象週の開始・終了（JST）、集計元、取得日時、有効期間を添えます。</p>
+            <p>直近の状況には観測したリリース・障害と影響、確認日時、出典を記録します。</p>
+            <p>判断と経緯には決定理由、見送った案、再検討する条件を残します。</p>
+          </section></div>}
         <Notes title="確認事項" notes={detail ? checks : checks.slice(0, 2)} />
         {!detail && checks.length > 2 && (
           <a href={"/products/" + id}>

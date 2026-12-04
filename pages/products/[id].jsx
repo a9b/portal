@@ -11,7 +11,7 @@ export default function Detail({ product }) {
         {product.name}
       </nav>
       <div className="heading">
-        <h1>{product.name}</h1>
+        <h1><img src={product.icon} width="40" height="40" alt="" /> {product.name}</h1>
       </div>
       <ProductCard product={product} detail />
     </Layout>

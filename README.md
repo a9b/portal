@@ -14,7 +14,7 @@ npm start
 
 ブラウザで <http://127.0.0.1:3000/> を開く。作業を終えたら Ctrl-C で終了する。開発時は `npm run dev`。ポートは `PORT` で指定できる。通常の起動コマンドはループバックに固定している。ポート転送・トンネル・リバースプロキシや共有ホストでは使用しない。
 
-初回はプロダクト名のみ表示する。登録した値はローカル SQLite に保存される。Mac の標準保存先は `~/Library/Application Support/9ualia/portal/portal.sqlite`。Dropbox 配下に DB を作らずにソースを管理できる。Linux では `$XDG_DATA_HOME/9ualia/portal/portal.sqlite`（未設定時は `~/.local/share` 配下）。`PORTAL_DB` で保存先を明示する場合、起動と取り込みに同じ**絶対パス**を渡す。
+初回は製品別の公開リンクとアイコンを表示する。登録した値はローカル SQLite に保存される。Mac の標準保存先は `~/Library/Application Support/9ualia/portal/portal.sqlite`。Dropbox 配下に DB を作らずにソースを管理できる。Linux では `$XDG_DATA_HOME/9ualia/portal/portal.sqlite`（未設定時は `~/.local/share` 配下）。`PORTAL_DB` で保存先を明示する場合、起動と取り込みに同じ**絶対パス**を渡す。
 
 ## 登録と参照
 
@@ -40,3 +40,15 @@ node tests/entry.smoke.mjs --dev
 ```
 
 スモークテストはテスト専用 DB とループバックの一時ポートで通常の起動コマンドを実行し、終了時に片付ける。[文書体系](docs/README.md) · [技術判断](docs/decisions/architecture/current.md) · [受け入れと引き継ぎ](docs/milestones/current/M-0001-private-portal.md)
+
+## Mac の到達確認
+開発環境の既定ポートは製品とポータルで共通。製品の Develop を使う日はポータルを `PORT=3100 npm start` で起動する。
+
+ログイン中・起動中の Mac で15分おきに Waitin と menute の公開トップを確認する。取得結果は画面の「死活観測」と `/api/context` で確認できる。
+
+```sh
+launchctl print "gui/$(id -u)/app.9ualia.portal.reachability"
+launchctl kickstart "gui/$(id -u)/app.9ualia.portal.reachability"
+launchctl bootout "gui/$(id -u)" "$HOME/Library/LaunchAgents/app.9ualia.portal.reachability.plist"
+```
+停止を次回ログイン後も保持するには `launchctl disable "gui/$(id -u)/app.9ualia.portal.reachability"` を実行する。再開は同じラベルを `enable` し、`bootout` と同じドメイン・plist を `bootstrap` する。LaunchAgent は Application Support 内の scripts/reachability.py のコピーを使用する。

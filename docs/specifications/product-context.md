@@ -1,6 +1,6 @@
 # プロダクトの運営状況
 
-一覧に対象プロダクト、リンク、先頭2件の確認事項、死活観測と主要指標を表示する。各詳細ページでは確認事項の全件、直近の状況、判断と経緯も読める。メモは取得日時の降順。初期状態は Waitin と menute の名前のみ。空欄のリンクは「未設定」、確認事項・メモは「未登録」、観測は「未取得」と表示する。
+一覧に対象プロダクト、リンク、先頭2件の確認事項、死活観測と主要指標を表示する。各詳細ページでは確認事項の全件、直近の状況、判断と経緯も読める。メモは取得日時の降順。初期状態は製品名、アイコン、確認済みリンクを表示する。SQLite の手動リンク設定を優先する。空欄のリンクは「未設定」、確認事項・メモは「未登録」、観測は「未取得」と表示する。
 
 ## 手動取り込み
 
@@ -22,3 +22,9 @@
 `GET /api/context` は両プロダクトの同一スナップショットを返す。ルートに `schemaVersion`、表示時の `generatedAt`、`products` がある。`generatedAt` と各値の取得日時を区別する。各プロダクトには `id / name / links / notes / health / metric` を含む。観測グループは `availability: missing` と空配列、または `availability: observed` と個々の観測を持つ。各観測の `freshness` は `fresh` または `stale`、`expiresAt` は期限。未知の値をゼロや正常として補完しない。メモがない場合も「確認事項が存在しない」と判断しない。
 
 提供範囲と判断理由は[技術判断 AD-0001](../decisions/architecture/records/AD-0001-local-snapshot.md)を参照。
+
+## 公開トップの到達確認
+ユーザー LaunchAgent が15分ごとに両製品の本番トップへ HEAD を1回送り、リダイレクトを追跡せず 2xx・3xx を到達として記録する。HTTP エラーや端末のネットワーク障害も到達確認失敗となる。業務機能の正常性や障害原因は判定しない。SQLite の専用テーブル portal_reachability に製品別の最新結果を保存し、30分で古い値とする。画面と API は同じ観測結果を読む。サービスや SNS の共通入口は個別アカウントの存在を示さない。
+
+指標の手動取り込みでは definition（定義）と period（対象期間）を任意の文字列で指定できる。旧データに項目がない場合は未登録と表示する。
+リンク・アイコンの根拠は各製品の Git origin、public/favicon-48x48.png、Waitin の docs/operations/domain-setup.md・deployment.md・preview-access.md・Vercel 運用資料、menute の docs/operations/setup.md・stripe.md・deployment.md。SNS 入力例は公式アカウントに採用していない。

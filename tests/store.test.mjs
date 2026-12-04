@@ -29,14 +29,15 @@ afterEach(() => {
   rmSync(dir, { recursive: true, force: true });
 });
 
-test("初回は Waitin と menute のリンク・観測値を未知とする", () => {
+test("初回は確認済みのリンクを表示し、観測値は未取得とする", () => {
   const view = snapshot(now);
   assert.deepEqual(
     view.products.map((p) => p.name),
     ["Waitin", "menute"],
   );
   for (const p of view.products) {
-    assert.deepEqual(p.links, { production: null, admin: null });
+    assert.equal(p.links.production, "https://" + p.id + ".app/");
+    assert.ok(p.links.admin.startsWith("https://"));
     assert.deepEqual(p.health, { availability: "missing", items: [] });
     assert.deepEqual(p.metric, { availability: "missing", items: [] });
     assert.equal(p.notes.length, 0);

@@ -275,3 +275,9 @@ footer {
     gap: 0;
   }
 }
+
+.directory { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr)); gap:1rem; margin-block:1.4rem; }
+.directory section { border-top:1px solid #d2dbe5; }
+.directory small { color:#566679; }
+.directory li { line-height:1.5; }
+h1 img { vertical-align:middle; }

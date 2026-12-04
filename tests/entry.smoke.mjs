@@ -49,6 +49,21 @@ try {
   assert.match(home, /href="\/products\/waitin"/);
   assert.match(home, /href="\/products\/menute"/);
   assert.match(home, /未取得/);
+  assert.ok(home.includes("https://github.com/a9b/portal"));
+  assert.ok(home.includes("https://waitin.app/"));
+  assert.ok(home.includes("https://menute.app/admin"));
+  for (const id of ["waitin", "menute"]) {
+    const page = await (await read("/products/" + id)).text();
+    for (const expected of [
+      "https://github.com/9ualia/9ualia-" + id,
+      "https://preview." + id + ".app/",
+      "https://search.google.com/search-console",
+      "https://analytics.google.com/",
+      "/icons/" + id + ".png",
+    ]) assert.ok(page.includes(expected), expected);
+    const icon = await read("/icons/" + id + ".png");
+    assert.match(icon.headers.get("content-type"), /image\/png/);
+  }
   const api = await read("/api/context");
   assert.match(api.headers.get("cache-control"), /no-store/);
   assert.equal((await api.json()).products[0].health.availability, "missing");
