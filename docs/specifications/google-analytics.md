@@ -13,6 +13,8 @@ GA4 は Waitin `544147674`、menute `567287417` の数値プロパティ ID を�
 
 ## 読み取り認証
 
+現行の認証プロジェクトは Google Cloud `menute`（`392517809221`）。ポータル専用のデスクトップ OAuth クライアントを使い、既存の製品ログイン用クライアントは変更しない。両製品の読み取りは2026-12-04に確認済み。
+
 1. [Google Cloud コンソール](https://console.cloud.google.com/)の使用するプロジェクトで **Google Analytics Data API** と **Google Search Console API** を有効にする。OAuth 同意画面を構成し、必要なら使用するGoogleアカウントをテストユーザーに入れる。
 2. OAuth クライアントの種類を **デスクトップ アプリ** にして作成し、JSON を Mac のリポジトリ外に保存する。実際の Google アカウントには対象プロパティの閲覧権限が必要。
 3. ポータルのフォルダで `npm run google:connect -- /absolute/path/to/client_secret.json` を実行し、表示された URL をブラウザで開いて同意する。求める権限は `analytics.readonly` と `webmasters.readonly` のみ。ターミナルに保存完了が出たら製品詳細の「分析を取得」を押す。
