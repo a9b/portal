@@ -3,3 +3,5 @@
 - [AD-0001 ローカルの SQLite から同じ運営状況を返す](records/AD-0001-local-snapshot.md) — Next.js をループバックで起動し、手動で登録した値を画面と読み取り API が共有する。
 
 - [AD-0002 公開トップの到達確認は手動のみ](records/AD-0002-manual-reachability.md) — 定期実行は廃止し、ボタン操作時に限り公開トップの確認結果を保存する。
+
+- [AD-0003 製品の起動はポータル内の明示操作に限定](records/AD-0003-local-product-launch.md) — 稼働中の製品を識別し、未起動の際は起動画面に案内する。

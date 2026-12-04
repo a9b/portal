@@ -74,9 +74,15 @@ try {
     }
     assert.doesNotMatch(page, /公式アカウント未確認/);
     assert.match(page, /id="local-title">ローカル開発/);
-    assert.ok(page.includes("cd ~/Dropbox/9ualia/" + id + "\nnpm run dev"));
-    assert.match(page, /コマンドをコピー/);
-    assert.match(page, /href="http:\/\/localhost:3000\/" target="_blank"/);
+    assert.ok(page.includes("~/Dropbox/9ualia/" + id));
+    assert.match(page, /aria-label="ローカル開発の補足"/);
+    assert.ok(page.includes('href="/products/' + id + '/local" target="_blank"'));
+    const stateUrl = url + "/api/local-dev/" + id;
+    assert.equal((await fetch(stateUrl, {method: "POST"})).status, 403);
+    assert.equal((await fetch(stateUrl, {method: "DELETE", headers: {origin: "https://outside.invalid"}})).status, 403);
+    const launchPage = await fetch(url + "/products/" + id + "/local", {redirect: "manual"});
+    assert.ok([200, 307].includes(launchPage.status));
+    if (launchPage.status === 200) assert.match(await launchPage.text(), /ローカル起動/);
     const icon = await read("/icons/" + id + ".png");
     assert.match(icon.headers.get("content-type"), /image\/png/);
   }

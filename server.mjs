@@ -28,3 +28,8 @@ server.on("upgrade", (req, socket, head) => {
 server.listen(port, hostname, () =>
   console.log(`Portal: http://${hostname}:${port}`),
 );
+
+
+for (const [signal, code] of [["SIGINT", 130], ["SIGTERM", 143]]) {
+  process.once(signal, () => process.exit(code));
+}

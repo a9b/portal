@@ -37,6 +37,7 @@ npm test
 npm run build
 node tests/entry.smoke.mjs
 node tests/entry.smoke.mjs --dev
+node tests/local-launch.smoke.mjs
 ```
 
 スモークテストはテスト専用 DB とループバックの一時ポートで通常の起動コマンドを実行し、終了時に片付ける。[文書体系](docs/README.md) · [技術判断](docs/decisions/architecture/current.md) · [受け入れと引き継ぎ](docs/milestones/current/M-0001-private-portal.md)

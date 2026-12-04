@@ -194,42 +194,108 @@ function SocialLinks({ name, resources }) {
   </Panel>;
 }
 
-function LocalDevelopment({ local }) {
-  const [copyStatus, setCopyStatus] = useState("");
-  const command = ["cd " + local.directory, local.devCommand].join("\n");
-  async function copyCommand() {
-    try {
-      await navigator.clipboard.writeText(command);
-      setCopyStatus("コピーしました");
-    } catch {
-      setCopyStatus("コマンドを選択してコピーしてください");
+const localLabels = {
+  idle: "未起動", ready: "起動済み", starting: "起動中", stopping: "停止中",
+  slow: "起動待ち", mixed: "ポート3000で競合", busy: "専用ポート使用中",
+  dependencies: "依存関係が未準備", missing: "作業フォルダなし",
+  failed: "起動失敗", unsupported: "Macで利用可能", unavailable: "状態を取得できません",
+};
+
+function LocalHelp({ local }) {
+  return <Help label="ローカル開発">
+    <span className="local-tooltip-line">作業フォルダ {local.directory}</span>
+    <span className="local-tooltip-line">{local.runtime}</span>
+    <span className="local-tooltip-line">初回 {local.installCommand}</span>
+    <span className="local-tooltip-line">{local.preparation}</span>
+    <span className="local-tooltip-line">手順 {local.setupGuide}</span>
+    <span className="local-tooltip-line">手動起動 {local.devCommand}　停止 Ctrl+C</span>
+  </Help>;
+}
+
+function LocalDevelopment({ id, local }) {
+  const [state, setState] = useState("");
+  useEffect(() => {
+    let active = true;
+    async function refresh() {
+      try {
+        const res = await fetch("/api/local-dev/" + id);
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        if (active) setState(data.state);
+      } catch {
+        if (active) setState("unavailable");
+      }
     }
-  }
-  return <section className="detail-band local-development" aria-labelledby="local-title">
+    refresh();
+    window.addEventListener("focus", refresh);
+    return () => { active = false; window.removeEventListener("focus", refresh); };
+  }, [id]);
+  return <section className="detail-band local-development with-help" aria-labelledby="local-title">
     <h2 id="local-title">ローカル開発</h2>
-    <dl className="facts">
-      <div><dt>作業フォルダ</dt><dd><code>{local.directory}</code></dd></div>
-      <div><dt>動作環境</dt><dd>{local.runtime}</dd></div>
-      <div><dt>初回の依存関係</dt><dd>作業フォルダで <code>{local.installCommand}</code></dd></div>
-      <div><dt>初回セットアップ</dt><dd>{local.preparation}</dd></div>
-      <div><dt>手順の原本</dt><dd><code>{local.setupGuide}</code></dd></div>
-    </dl>
-    <div className="local-command">
-      <div className="local-command-head">
-        <h3>起動コマンド</h3>
-        <button type="button" className="check-button" onClick={copyCommand}>コマンドをコピー</button>
-      </div>
-      <pre><code>{command}</code></pre>
-      <span className="meta" role="status">{copyStatus}</span>
-    </div>
+    <LocalHelp local={local} />
     <div className="local-actions">
-      <NewTabLink href={local.url}>起動後に開く</NewTabLink>
-      <span className="meta"><code>{local.url}</code></span>
-      <span className="meta">停止 <kbd>Ctrl+C</kbd></span>
+      <NewTabLink href={local.entryUrl}>ローカルを開く</NewTabLink>
+      <Status tone={state === "ready" ? "positive" : "neutral"}>{localLabels[state] || "確認中"}</Status>
+      <NewTabLink href={local.entryUrl + "?manage=1"}>起動管理</NewTabLink>
     </div>
-    <p className="meta">両製品の既定ポートは3000</p>
-    <p className="meta">両製品を同時に起動する場合は、一方のポートと必要な認証設定を変更してください。</p>
-    <p className="meta">ポータルを別ポートで起動 <code>PORT=3100 npm start</code></p>
+  </section>;
+}
+
+export function LocalLauncher({ product, initial, managing }) {
+  const [current, setCurrent] = useState(initial);
+  const [autoOpen, setAutoOpen] = useState(false);
+  const [pending, setPending] = useState(false);
+  const id = product.id;
+  useEffect(() => {
+    if (autoOpen && current.state === "ready") {
+      window.location.replace(current.url);
+      return;
+    }
+    if (!["starting", "stopping", "slow"].includes(current.state)) return;
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch("/api/local-dev/" + id);
+        if (!res.ok) throw new Error();
+        setCurrent(await res.json());
+      } catch { setCurrent({state: "unavailable"}); }
+    }, 1200);
+    return () => clearTimeout(timer);
+  }, [current, id, autoOpen]);
+  async function action(method) {
+    setPending(true);
+    setAutoOpen(method === "POST" && !managing);
+    try {
+      const res = await fetch("/api/local-dev/" + id, {method});
+      if (!res.ok) throw new Error();
+      setCurrent(await res.json());
+    } catch { setCurrent({state: "unavailable"}); }
+    finally { setPending(false); }
+  }
+  const state = current.state;
+  const blocked = {
+    dependencies: "製品フォルダで npm install を実行してから再試行してください。",
+    missing: "指定の作業フォルダがこの Mac に見つかりません。",
+    mixed: "ポート3000で複数のアプリが動作しています。ポータルを3100に移してから再試行してください。",
+    busy: "専用ポートが別のプロセスで使用されています。既存のプロセスは停止しません。",
+    failed: "開発サーバーが終了しました。原因を確認するにはターミナルで手動起動してください。",
+    slow: "起動を確認できていません。待つかポータルから起動したプロセスを停止できます。",
+    unavailable: "状態を取得できません",
+  };
+  return <section className="detail-band local-development with-help">
+    <h2>ローカル起動</h2>
+    <LocalHelp local={product.local} />
+    <div className="local-actions">
+      <Status tone={state === "ready" ? "positive" : "neutral"}>{localLabels[state] || "確認中"}</Status>
+      {["idle", "failed", "dependencies"].includes(state) &&
+        <button type="button" className="check-button" onClick={() => action("POST")} disabled={pending}>
+          {managing ? "起動" : "起動して開く"}
+        </button>}
+      {state === "ready" && <NewTabLink href={current.url}>ローカルを開く</NewTabLink>}
+      {current.managed && <button type="button" className="check-button" onClick={() => action("DELETE")} disabled={pending}>停止</button>}
+      {!["starting", "stopping", "slow"].includes(state) &&
+        <button type="button" className="check-button" onClick={() => action("GET")} disabled={pending}>状態を更新</button>}
+    </div>
+    <p className="meta" role="status">{blocked[state] || (state === "starting" ? "起動の確認後に開きます" : "")}</p>
   </section>;
 }
 
@@ -285,7 +351,7 @@ export function ProductCard({ product, detail = false }) {
       {statusPanels}
       {checkPanel}
     </section>
-    <LocalDevelopment local={product.local} />
+    <LocalDevelopment id={id} local={product.local} />
     <Directory id={id} name={name} resources={product.resources} />
     <section className="detail-band" aria-labelledby="log-title">
       <h2 id="log-title">運用の記録</h2>

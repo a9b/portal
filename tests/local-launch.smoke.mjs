@@ -1,0 +1,71 @@
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { mkdirSync, mkdtempSync, writeFileSync, rmSync } from "node:fs";
+import { createServer } from "node:net";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
+
+if (process.platform !== "darwin") {
+  console.log("SKIP: local launch requires macOS");
+  process.exit(0);
+}
+
+const listener = createServer();
+listener.listen(0, "127.0.0.1");
+await once(listener, "listening");
+const port = listener.address().port;
+await new Promise(resolve => listener.close(resolve));
+const dir = mkdtempSync(join(tmpdir(), "portal-launch-smoke-"));
+const fixture = join(dir, "Dropbox", "9ualia", "waitin", "node_modules", "next", "dist", "bin", "next");
+mkdirSync(dirname(fixture), {recursive: true});
+writeFileSync(fixture, `
+  const { createServer } = require("node:http");
+  const host = process.argv[process.argv.indexOf("--hostname") + 1];
+  const port = +process.argv[process.argv.indexOf("--port") + 1];
+  createServer((_req, res) => res.end("local launch fixture")).listen(port, host);
+`);
+const child = spawn(process.execPath, ["server.mjs"], {
+  env: {...process.env, HOME: dir, PORTAL_DB: join(dir, "portal.sqlite"), PORT: String(port)},
+  stdio: ["ignore", "pipe", "pipe"],
+});
+const closed = once(child, "exit");
+let log = "";
+child.stdout.on("data", chunk => { log += chunk; });
+child.stderr.on("data", chunk => { log += chunk; });
+const origin = "http://127.0.0.1:" + port;
+const api = method => fetch(origin + "/api/local-dev/waitin", {method, headers: {origin}}).then(res => {
+  assert.equal(res.status, 200);
+  return res.json();
+});
+async function until(check, predicate) {
+  for (let i = 0; i < 100; i++) {
+    const value = await check();
+    if (predicate(value)) return value;
+    await delay(100);
+  }
+  assert.fail("Timed out: " + log);
+}
+try {
+  await until(() => log, value => value.includes("Portal: "));
+  assert.equal((await api("GET")).state, "idle", "Fixture port must be free");
+  const entry = origin + "/products/waitin/local";
+  const idle = await fetch(entry, {redirect: "manual"});
+  assert.equal(idle.status, 200);
+  assert.match(await idle.text(), /起動して開く/);
+  assert.equal((await api("POST")).state, "starting");
+  const ready = await until(() => api("GET"), value => value.state === "ready");
+  assert.deepEqual(ready, {state: "ready", url: "http://127.0.0.1:3201/", managed: true});
+  assert.equal(await (await fetch(ready.url)).text(), "local launch fixture");
+  const next = await fetch(entry, {redirect: "manual"});
+  assert.equal(next.status, 307);
+  assert.equal(next.headers.get("location"), ready.url);
+  assert.equal((await api("DELETE")).state, "stopping");
+  await until(() => api("GET"), value => value.state === "idle");
+  console.log("PASS macOS launcher: idle screen, start, readiness, redirect, stop");
+} finally {
+  child.kill("SIGTERM");
+  await closed;
+  rmSync(dir, {recursive: true, force: true});
+}
