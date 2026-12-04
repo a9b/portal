@@ -198,7 +198,7 @@ const localLabels = {
   idle: "未起動", ready: "起動済み", starting: "起動中", stopping: "停止中",
   slow: "起動待ち", mixed: "起動済み・接続先競合", busy: "空きポートなし",
   dependencies: "依存関係が未準備", missing: "作業フォルダなし",
-  failed: "起動失敗", unsupported: "Macで利用可能", unavailable: "状態を取得できません",
+  failed: "起動失敗", unhealthy: "ページ表示エラー", unsupported: "Macで利用可能", unavailable: "状態を取得できません",
 };
 
 function LocalHelp({ local }) {
@@ -219,6 +219,7 @@ const localProblems = {
   mixed: "ポート3000で複数のアプリが動作しています。ポータルを3100に移してから再試行してください。",
   busy: "候補ポートがすべて使用中です。既存のプロセスは停止しません。",
   failed: "開発サーバーが終了しました。原因を確認するにはターミナルで手動起動してください。",
+  unhealthy: "ページの表示に失敗しました。開発サーバーを確認してから再試行してください。",
   slow: "起動を確認できていません。待つかポータルから起動したプロセスを停止できます。",
 };
 
@@ -320,6 +321,7 @@ function LocalDevelopment({ id, name, local, showOnLoad }) {
       <div role="status" aria-live="polite" className="dialog-status">
         <Status tone={ready ? "positive" : "neutral"}>{status}</Status>
         {localProblems[state] && <p className="meta">{localProblems[state]}</p>}
+        {state === "unhealthy" && current.httpStatus && <p className="meta">HTTP {current.httpStatus}</p>}
         {state === "starting" && <p className="meta">起動の確認後に開きます</p>}
       </div>
       <div className="local-actions">

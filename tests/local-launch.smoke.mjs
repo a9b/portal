@@ -19,15 +19,20 @@ const port = listener.address().port;
 await new Promise(resolve => listener.close(resolve));
 const dir = mkdtempSync(join(tmpdir(), "portal-launch-smoke-"));
 const blocker = createServer();
-blocker.listen({port: 3201, host: "127.0.0.1", exclusive: true});
+blocker.listen({port: 3202, host: "127.0.0.1", exclusive: true});
 await once(blocker, "listening");
-const fixture = join(dir, "Dropbox", "9ualia", "waitin", "node_modules", "next", "dist", "bin", "next");
+const fixture = join(dir, "Dropbox", "9ualia", "menute", "node_modules", "next", "dist", "bin", "next");
 mkdirSync(dirname(fixture), {recursive: true});
 writeFileSync(fixture, `
   const { createServer } = require("node:http");
   const host = process.argv[process.argv.indexOf("--hostname") + 1];
   const port = +process.argv[process.argv.indexOf("--port") + 1];
-  createServer((_req, res) => res.end("local launch fixture " + process.env.AUTH_URL)).listen(port, host);
+  createServer((_req, res) => {
+    if (!require("node:fs").existsSync(require("node:path").join(process.cwd(), "healthy"))) {
+      res.statusCode = 500;
+    }
+    res.end("local launch fixture " + process.env.AUTH_URL);
+  }).listen(port, host);
 `);
 const child = spawn(process.execPath, ["server.mjs"], {
   env: {...process.env, HOME: dir, PORTAL_DB: join(dir, "portal.sqlite"), PORT: String(port)},
@@ -38,7 +43,7 @@ let log = "";
 child.stdout.on("data", chunk => { log += chunk; });
 child.stderr.on("data", chunk => { log += chunk; });
 const origin = "http://127.0.0.1:" + port;
-const api = method => fetch(origin + "/api/local-dev/waitin", {method, headers: {origin}}).then(res => {
+const api = method => fetch(origin + "/api/local-dev/menute", {method, headers: {origin}}).then(res => {
   assert.equal(res.status, 200);
   return res.json();
 });
@@ -54,28 +59,34 @@ try {
   await until(() => log, value => value.includes("Portal: "));
   assert.equal((await api("GET")).state, "idle", "Occupied preferred port must not block other candidates");
   const summary = () => fetch(origin + "/api/local-dev").then(res => res.json());
-  assert.equal((await summary()).waitin, "idle");
-  const entry = origin + "/products/waitin/local";
+  assert.equal((await summary()).menute, "idle");
+  const entry = origin + "/products/menute/local";
   const idle = await fetch(entry, {redirect: "manual"});
   assert.equal(idle.status, 307);
-  assert.equal(idle.headers.get("location"), "/products/waitin?launch=1");
+  assert.equal(idle.headers.get("location"), "/products/menute?launch=1");
   const detail = await fetch(origin + idle.headers.get("location"));
   assert.equal(detail.status, 200);
   assert.match(await detail.text(), /<dialog class="launch-dialog"/);
   assert.equal((await api("POST")).state, "starting");
+  const broken = await until(() => api("GET"), value => value.state === "unhealthy");
+  assert.deepEqual(broken, {state: "unhealthy", managed: true, httpStatus: 500});
+  const brokenEntry = await fetch(entry, {redirect: "manual"});
+  assert.equal(brokenEntry.headers.get("location"), "/products/menute?launch=1");
+  assert.equal((await summary()).menute, "unhealthy");
+  writeFileSync(join(dir, "Dropbox", "9ualia", "menute", "healthy"), "");
   const ready = await until(() => api("GET"), value => value.state === "ready");
-  assert.deepEqual(ready, {state: "ready", url: "http://127.0.0.1:3211/", managed: true});
-  assert.equal(await (await fetch(ready.url)).text(), "local launch fixture http://127.0.0.1:3211");
-  assert.equal((await summary()).waitin, "ready");
+  assert.deepEqual(ready, {state: "ready", url: "http://127.0.0.1:3221/", managed: true});
+  assert.equal(await (await fetch(ready.url)).text(), "local launch fixture http://127.0.0.1:3221");
+  assert.equal((await summary()).menute, "ready");
   assert.equal(blocker.listening, true);
   const next = await fetch(entry, {redirect: "manual"});
   assert.equal(next.status, 307);
   assert.equal(next.headers.get("location"), ready.url);
   assert.equal((await api("DELETE")).state, "stopping");
   await until(() => api("GET"), value => value.state === "idle");
-  assert.equal((await summary()).waitin, "idle");
+  assert.equal((await summary()).menute, "idle");
   assert.equal(blocker.listening, true);
-  console.log("PASS macOS launcher: occupied port, fallback URL and origin, top status, redirect, stop");
+  console.log("PASS macOS launcher: HTTP 500 stays in portal, recovery, fallback, top status, redirect, stop");
 } finally {
   child.kill("SIGTERM");
   await closed;
