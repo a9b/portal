@@ -12,6 +12,11 @@
 
 人間とAIの双方が、この双方向のトレーサビリティを利用できる状態を維持する
 
+## 運営ポータルの入口
+
+- 新しいプロダクトを追加するときは[製品追加チェックリスト](specifications/product-onboarding.md)を最初に確認する
+- 現行の振る舞いは[運営状況の仕様](specifications/product-context.md)、判断の背景は[初版で得た学び](discovery/2026-12-04-portal-operations-learning.md)を参照する
+
 # Core Principles
 
 ## 1. Human Readable
