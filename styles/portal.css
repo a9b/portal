@@ -281,3 +281,6 @@ footer {
 .directory small { color:#566679; }
 .directory li { line-height:1.5; }
 h1 img { vertical-align:middle; }
+
+.check-button { font: inherit; cursor: pointer; padding: 0.3rem 0.65rem; }
+.check-button:disabled { cursor: wait; }

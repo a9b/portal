@@ -41,14 +41,7 @@ node tests/entry.smoke.mjs --dev
 
 スモークテストはテスト専用 DB とループバックの一時ポートで通常の起動コマンドを実行し、終了時に片付ける。[文書体系](docs/README.md) · [技術判断](docs/decisions/architecture/current.md) · [受け入れと引き継ぎ](docs/milestones/current/M-0001-private-portal.md)
 
-## Mac の到達確認
+## 公開トップの到達確認
 開発環境の既定ポートは製品とポータルで共通。製品の Develop を使う日はポータルを `PORT=3100 npm start` で起動する。
 
-ログイン中・起動中の Mac で15分おきに Waitin と menute の公開トップを確認する。取得結果は画面の「死活観測」と `/api/context` で確認できる。
-
-```sh
-launchctl print "gui/$(id -u)/app.9ualia.portal.reachability"
-launchctl kickstart "gui/$(id -u)/app.9ualia.portal.reachability"
-launchctl bootout "gui/$(id -u)" "$HOME/Library/LaunchAgents/app.9ualia.portal.reachability.plist"
-```
-停止を次回ログイン後も保持するには `launchctl disable "gui/$(id -u)/app.9ualia.portal.reachability"` を実行する。再開は同じラベルを `enable` し、`bootout` と同じドメイン・plist を `bootstrap` する。LaunchAgent は Application Support 内の scripts/reachability.py のコピーを使用する。
+一覧または製品詳細の「今すぐ到達確認」で、対象製品の公開トップへ一度だけ接続する。定期実行はしない。最新結果は「死活観測」と `GET /api/context` に表示される。以前の定期タスク `app.9ualia.portal.reachability` は停止済み。

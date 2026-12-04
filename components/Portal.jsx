@@ -1,5 +1,6 @@
 import { portalRepository } from "../lib/catalog.mjs";
 import Head from "next/head";
+import { useState } from "react";
 
 const displayTime = new Intl.DateTimeFormat("ja-JP", {
   timeZone: "Asia/Tokyo",
@@ -67,10 +68,11 @@ export function Links({ links }) {
   );
 }
 
-export function Observations({ title, group }) {
+export function Observations({ title, group, children }) {
   return (
     <section className="field">
       <h3>{title}</h3>
+      {children}
       {group.items.length === 0 ? (
         <p className="empty">未取得</p>
       ) : (
@@ -121,6 +123,32 @@ export function Notes({ title, notes }) {
   );
 }
 
+function Reachability({ product, initialHealth }) {
+  const [health, setHealth] = useState(initialHealth);
+  const [pending, setPending] = useState(false);
+  const [status, setStatus] = useState("");
+  async function check() {
+    setPending(true);
+    setStatus("確認中…");
+    try {
+      const res = await fetch("/api/reachability/" + product, { method: "POST" });
+      if (!res.ok) throw new Error("確認結果を保存できませんでした");
+      setHealth(await res.json());
+      setStatus("今回の確認結果を表示しました。");
+    } catch {
+      setStatus("確認結果を取得できませんでした。時間をおいて再試行してください。");
+    } finally {
+      setPending(false);
+    }
+  }
+  return <Observations title="死活観測" group={health}>
+    <button type="button" className="check-button" onClick={check} disabled={pending}>
+      今すぐ到達確認
+    </button>
+    <p className="meta" role="status">{status || "手動のみ · 公開トップを確認"}</p>
+  </Observations>;
+}
+
 export function ProductCard({ product, detail = false }) {
   const { id, name, links, health, metric, notes } = product;
   const checks = notes.filter((n) => n.kind === "check");
@@ -151,7 +179,7 @@ export function ProductCard({ product, detail = false }) {
             <h3>{group}</h3>
             <ul>{product.resources.filter(r => r.group === group && r.label !== "GitHub").map(r =>
               <li key={r.label}>{r.url ? <a href={r.url} rel="noreferrer">{r.label}</a> : r.label} <small>{r.status}</small></li>)}</ul>
-            {group === "分析" && <p>集計値は未取得。対象プロパティと読み取り権限の確認が必要です。</p>}
+            {group === "分析" && <p>{id === "waitin" ? "集計値は未取得。取得には読み取り権限が必要です。" : "集計値は未取得。対象プロパティと読み取り権限の確認が必要です。"}</p>}
           </section>)}
           <section><h3>記入ガイド</h3>
             <p>確認事項には未決の問い、担当者、回答期限を記録します。</p>
@@ -166,7 +194,7 @@ export function ProductCard({ product, detail = false }) {
           </a>
         )}
         <div className="pair">
-          <Observations title="死活観測" group={health} />
+          <Reachability product={id} initialHealth={health} />
           <Observations title="主要指標" group={metric} />
         </div>
         {detail && (

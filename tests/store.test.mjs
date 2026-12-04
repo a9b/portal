@@ -3,7 +3,7 @@ import { afterEach, beforeEach, test } from "node:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { importProduct, snapshot } from "../lib/store.mjs";
+import { importProduct, saveReachability, snapshot } from "../lib/store.mjs";
 import { allowedRequest } from "../lib/access.mjs";
 
 const at = "2026-05-01T00:00:00Z";
@@ -121,4 +121,14 @@ test("ループバックと直接アクセスしたローカル Host の組み�
     { forwarded: "for=127.0.0.1" },
   ])
     assert.equal(allowed("127.0.0.1", extra), false);
+});
+
+
+test("手動観測は選択した製品だけに保存し、既存メモと観測を保持する", () => {
+  importProduct(patch, now);
+  saveReachability("waitin", {source: "手動 HEAD · テスト", value: "up", observedAt: at});
+  const view = snapshot(now);
+  assert.equal(view.products[0].health.items[0].value, "up");
+  assert.equal(view.products[0].metric.items[0].value, 0);
+  assert.equal(view.products[1].health.availability, "missing");
 });

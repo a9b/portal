@@ -64,6 +64,18 @@ try {
     const icon = await read("/icons/" + id + ".png");
     assert.match(icon.headers.get("content-type"), /image\/png/);
   }
+  const waitinDirectory = await (await read("/products/waitin")).text();
+  assert.match(waitinDirectory, /resource_id=sc-domain%3Awaitin.app/);
+  assert.match(waitinDirectory, /a400017616p544147674/);
+  assert.match(waitinDirectory, /今すぐ到達確認/);
+  assert.equal((await fetch(url + "/api/reachability/waitin")).status, 405);
+  assert.equal((await fetch(url + "/api/reachability/waitin", {method: "POST"})).status, 403);
+  assert.equal((await fetch(url + "/api/reachability/waitin", {
+    method: "POST", headers: {origin: "https://foreign.invalid"},
+  })).status, 403);
+  assert.equal((await fetch(url + "/api/reachability/unknown", {
+    method: "POST", headers: {origin: url},
+  })).status, 404);
   const api = await read("/api/context");
   assert.match(api.headers.get("cache-control"), /no-store/);
   assert.equal((await api.json()).products[0].health.availability, "missing");
