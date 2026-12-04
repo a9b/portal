@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Layout, ProductCard, Time } from "../components/Portal";
 import { readPage } from "../lib/page-data.mjs";
 
 export const getServerSideProps = (context) => readPage(context);
 export default function Home({ view }) {
   const [localStates, setLocalStates] = useState({});
+  const onLocalStatus = useCallback((id, state) => setLocalStates(states => ({...states, [id]: state})), []);
   useEffect(() => {
     let active = true;
     let running = false;
@@ -44,7 +45,7 @@ export default function Home({ view }) {
       </div>
       <div className="grid">
         {view.products.map((p) => (
-          <ProductCard key={p.id} product={p} localState={localStates[p.id]} />
+          <ProductCard key={p.id} product={p} localState={localStates[p.id]} onLocalStatus={onLocalStatus} />
         ))}
       </div>
     </Layout>

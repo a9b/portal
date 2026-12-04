@@ -223,7 +223,7 @@ const localProblems = {
   slow: "起動を確認できていません。待つかポータルから起動したプロセスを停止できます。",
 };
 
-function LocalDevelopment({ id, name, local, showOnLoad }) {
+function LocalDevelopment({ id, name, local, showOnLoad, compact = false, overviewState, onStatus }) {
   const [current, setCurrent] = useState({state: "checking"});
   const [pending, setPending] = useState(false);
   const sequence = useRef(0);
@@ -234,6 +234,7 @@ function LocalDevelopment({ id, name, local, showOnLoad }) {
   const trigger = useRef(null);
   const launchTab = useRef(null);
   const titleId = useId();
+  const regionId = useId();
   const request = useCallback(async (method = "GET") => {
     if (mutation.current) return;
     const write = method !== "GET";
@@ -243,13 +244,19 @@ function LocalDevelopment({ id, name, local, showOnLoad }) {
       const res = await fetch("/api/local-dev/" + id, { method });
       if (!res.ok) throw new Error();
       const next = await res.json();
-      if (token === sequence.current) setCurrent(next);
+      if (token === sequence.current) {
+        setCurrent(next);
+        onStatus?.(id, next.state);
+      }
     } catch {
-      if (token === sequence.current) setCurrent({state: "unavailable"});
+      if (token === sequence.current) {
+        setCurrent({state: "unavailable"});
+        onStatus?.(id, "unavailable");
+      }
     } finally {
       if (write) { mutation.current = false; setPending(false); }
     }
-  }, [id]);
+  }, [id, onStatus]);
   const showDialog = useCallback((target) => {
     if (dialog.current && !dialog.current.open) {
       trigger.current = target;
@@ -260,15 +267,15 @@ function LocalDevelopment({ id, name, local, showOnLoad }) {
   }, [request]);
   useEffect(() => {
     if (showOnLoad) showDialog(null);
-    else void request();
-    const refresh = () => void request();
+    else if (!compact) void request();
+    const refresh = () => { if (!compact || dialog.current?.open) void request(); };
     window.addEventListener("focus", refresh);
     return () => {
       ++sequence.current;
       window.removeEventListener("focus", refresh);
       try { launchTab.current?.close(); } catch {}
     };
-  }, [request, showDialog, showOnLoad]);
+  }, [request, showDialog, showOnLoad, compact]);
   useEffect(() => {
     const reserved = launchTab.current;
     if (reserved && current.state === "ready") {
@@ -298,15 +305,22 @@ function LocalDevelopment({ id, name, local, showOnLoad }) {
   const state = current.state;
   const ready = state === "ready";
   const status = localLabels[state] || "確認中";
-  return <section className="detail-band local-development with-help" aria-labelledby="local-title">
-    <h2 id="local-title">ローカル開発</h2>
-    <LocalHelp local={local} />
+  const displayedState = compact ? overviewState ?? state : state;
+  const displayedReady = displayedState === "ready";
+  const canStart = ["idle", "failed"].includes(displayedState);
+  const openDialog = event => showDialog(event.currentTarget);
+  return <section className={compact ? "overview-local" : "detail-band local-development with-help"} aria-labelledby={regionId}>
+    {compact ? <span id={regionId}>ローカル開発</span> : <h2 id={regionId}>ローカル開発</h2>}
+    {!compact && <LocalHelp local={local} />}
     <div className="local-actions">
-      {ready ? <NewTabLink href={local.entryUrl}>ローカルを開く</NewTabLink>
-        : <button type="button" className="check-button" aria-haspopup="dialog" onClick={event => showDialog(event.currentTarget)}>ローカルを開く</button>}
-      <Status tone={ready ? "positive" : "neutral"}>{status}</Status>
-      <button type="button" className="check-button secondary-button" ref={manageButton}
-        aria-haspopup="dialog" onClick={event => showDialog(event.currentTarget)}>起動管理</button>
+      <Status tone={displayedReady ? "positive" : "neutral"}>{localLabels[displayedState] || "確認中"}</Status>
+      {displayedReady && <NewTabLink href={local.entryUrl}>{compact ? "開く" : "ローカルを開く"}</NewTabLink>}
+      {compact && canStart &&
+        <button type="button" className="check-button" aria-haspopup="dialog" onClick={openDialog}>起動</button>}
+      {(!compact || !canStart) && <button type="button" className="check-button secondary-button" ref={manageButton}
+        aria-haspopup="dialog" onClick={openDialog}>起動管理</button>}
+      {!compact && !displayedReady &&
+        <button type="button" className="check-button" aria-haspopup="dialog" onClick={openDialog}>ローカルを開く</button>}
     </div>
     <dialog className="launch-dialog" ref={dialog} aria-labelledby={titleId} onClose={() => {
       const target = trigger.current;
@@ -363,7 +377,7 @@ function Directory({ id, name, resources }) {
   </section>;
 }
 
-export function ProductCard({ product, detail = false, showLaunch = false, localState }) {
+export function ProductCard({ product, detail = false, showLaunch = false, localState, onLocalStatus }) {
   const { id, name, links, health, metric, notes } = product;
   const checks = notes.filter(n => n.kind === "check");
   const guides = {
@@ -408,10 +422,7 @@ export function ProductCard({ product, detail = false, showLaunch = false, local
       <a className="details" href={href} aria-label={name + "の詳細"}>詳細</a>
     </div>
     <Links links={links} repository={product.repository} />
-    <p className="overview-local">
-      <span>ローカル開発</span>
-      <Status tone={localState === "ready" ? "positive" : "neutral"}>{localLabels[localState] || "確認中"}</Status>
-    </p>
+    <LocalDevelopment id={id} name={name} local={product.local} compact overviewState={localState} onStatus={onLocalStatus} />
     {statusPanels}
     {checkPanel}
   </article>;

@@ -3,7 +3,7 @@ import next from "next";
 import { allowedRequest } from "./lib/access.mjs";
 
 const hostname = "127.0.0.1";
-const port = Number(process.env.PORT || 3000);
+const port = Number(process.env.PORT || 3100);
 if (!Number.isInteger(port) || port < 1 || port > 65535)
   throw new Error("PORT が不正です");
 const dev = process.argv.includes("--dev");
