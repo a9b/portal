@@ -168,18 +168,44 @@ function Reachability({ product, initialHealth }) {
   />;
 }
 
-function Directory({ id, resources }) {
+function SocialIcon({ label }) {
+  if (label === "Instagram") return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+    <rect x="3" y="3" width="18" height="18" rx="5" />
+    <circle cx="12" cy="12" r="4" />
+    <circle cx="17.4" cy="6.7" r="1.15" fill="currentColor" stroke="none" />
+  </svg>;
+  return <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
+    <path d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.4l-5.8-7.59-6.64 7.59H.47l8.6-9.84L0 1.15h7.59l5.25 6.94 6.06-6.94Zm-1.29 19.49h2.04L6.49 3.24H4.3l13.31 17.4Z" />
+  </svg>;
+}
+
+function SocialLinks({ name, resources }) {
+  return <Panel title="SNS">
+    <ul className="social-links">
+      {resources.filter(r => r.group === "SNS" && r.url).map(r => {
+        const title = name + "の" + r.label;
+        return <li key={r.label}>
+          <NewTabLink className="social-link" href={r.url} aria-label={title} title={title}>
+            <SocialIcon label={r.label} />
+          </NewTabLink>
+        </li>;
+      })}
+    </ul>
+  </Panel>;
+}
+
+function Directory({ id, name, resources }) {
   return <section className="detail-band" aria-labelledby="directory-title">
     <h2 id="directory-title">関連リンク</h2>
     <div className="directory">
       {["環境", "サービス", "SNS", "分析"].map(group =>
+        group === "SNS" ? <SocialLinks key={group} name={name} resources={resources} /> :
         <Panel key={group} title={group}>
           <ul className="resource-list">
             {resources.filter(r => r.group === group && r.label !== "GitHub").map(r => {
               const develop = r.label.startsWith("Develop");
               const compact = develop ? "製品起動時のみ"
                 : group === "分析" ? (id === "waitin" ? "製品別・集計未接続" : "共通入口・集計未接続")
-                : group === "SNS" ? "共通入口・公式アカウント未確認"
                 : r.status.startsWith("共通入口") ? "共通入口・個別未確認" : "製品別";
               return <li key={r.label} className={"resource" + (develop ? " with-help has-hint" : "")}>
                 <div className="resource-row">
@@ -223,7 +249,7 @@ export function ProductCard({ product, detail = false }) {
       {statusPanels}
       {checkPanel}
     </section>
-    <Directory id={id} resources={product.resources} />
+    <Directory id={id} name={name} resources={product.resources} />
     <section className="detail-band" aria-labelledby="log-title">
       <h2 id="log-title">運用の記録</h2>
       <div className="pair">

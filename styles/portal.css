@@ -119,6 +119,13 @@ time, .value { font-variant-numeric: tabular-nums; }
 .resource:last-child { border-block-end: none; }
 .resource-row a, .resource-row span { min-width: 0; overflow-wrap: anywhere; }
 .resource-row a { font-size: .9rem; }
+.social-links { display: flex; flex-wrap: wrap; gap: .45rem; }
+.social-link {
+  display: grid; place-items: center; inline-size: 2.75rem; block-size: 2.75rem;
+  color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: .45rem;
+}
+.social-link:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.social-link svg { inline-size: 1.25rem; block-size: 1.25rem; }
 footer { gap: .35rem 1rem; padding-block: .8rem 1.25rem; border-block-start: 1px solid var(--line); color: var(--muted); font-size: .84rem; }
 footer span { margin-inline-end: auto; }
 @media (max-width: 55rem) {

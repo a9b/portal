@@ -61,6 +61,18 @@ try {
       "https://analytics.google.com/",
       "/icons/" + id + ".png",
     ]) assert.ok(page.includes(expected), expected);
+    const socialAccounts = [
+      ["Instagram", "https://www.instagram.com/" + id + ".app" + (id === "menute" ? "/" : "")],
+      ["X", "https://x.com/" + id + "_app"],
+    ];
+    const name = id === "waitin" ? "Waitin" : "menute";
+    for (const [label, account] of socialAccounts) {
+      assert.ok(page.includes(
+        'class="social-link" href="' + account + '" aria-label="' + name + 'の' + label + '" title="' +
+        name + 'の' + label + '" target="_blank" rel="noopener noreferrer"><svg',
+      ), account);
+    }
+    assert.doesNotMatch(page, /公式アカウント未確認/);
     const icon = await read("/icons/" + id + ".png");
     assert.match(icon.headers.get("content-type"), /image\/png/);
   }

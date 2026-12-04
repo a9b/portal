@@ -28,7 +28,7 @@
 提供範囲と判断理由は[技術判断 AD-0001](../decisions/architecture/records/AD-0001-local-snapshot.md)を参照。
 
 ## 公開トップの到達確認
-「今すぐ到達確認」を押したときだけ、台帳に固定した対象製品の本番トップへ HEAD を1回送り、リダイレクトを追跡せず 2xx・3xx を到達として記録する。HTTP エラーや端末のネットワーク障害も到達確認失敗となる。業務機能の正常性や障害原因は判定しない。同一オリジンの POST のみ受け付け、対象 URL を入力やインポートで変更できない。SQLite の専用テーブル portal_reachability に製品別の最新結果を保存し、30分で古い値とする。画面と API は同じ観測結果を読む。サービスや SNS の共通入口は個別アカウントの存在を示さない。
+「今すぐ到達確認」を押したときだけ、台帳に固定した対象製品の本番トップへ HEAD を1回送り、リダイレクトを追跡せず 2xx・3xx を到達として記録する。HTTP エラーや端末のネットワーク障害も到達確認失敗となる。業務機能の正常性や障害原因は判定しない。同一オリジンの POST のみ受け付け、対象 URL を入力やインポートで変更できない。SQLite の専用テーブル portal_reachability に製品別の最新結果を保存し、30分で古い値とする。画面と API は同じ観測結果を読む。各サービスの共通入口は製品別の契約や登録の有無を示さない。
 
 指標の手動取り込みでは definition（定義）と period（対象期間）を任意の文字列で指定できる。旧データに項目がない場合は未登録と表示する。
-リンク・アイコンの根拠は各製品の Git origin、public/favicon-48x48.png、Waitin の docs/operations/domain-setup.md・deployment.md・preview-access.md・Vercel 運用資料、menute の docs/operations/setup.md・stripe.md・deployment.md。SNS 入力例は公式アカウントに採用していない。
+リンク・アイコンの根拠は各製品の Git origin、public/favicon-48x48.png、Waitin の docs/operations/domain-setup.md・deployment.md・preview-access.md・Vercel 運用資料、menute の docs/operations/setup.md・stripe.md・deployment.md。SNS はオーナー指定のプロダクト別アカウントを使用し、詳細画面のアイコンから別タブで開く。
