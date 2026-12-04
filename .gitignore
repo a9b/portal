@@ -1,0 +1,11 @@
+node_modules/
+.next/
+coverage/
+.env*
+*.db
+*.db-*
+*.sqlite*
+*.sqlite3*
+*.log
+.DS_Store
+local/

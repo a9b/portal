@@ -1,0 +1,48 @@
+{
+  "product": "waitin",
+  "links": {
+    "production": "https://waitin.example.invalid/",
+    "admin": "https://admin.example.invalid/"
+  },
+  "notes": [
+    {
+      "kind": "check",
+      "text": "サンプル：集計期間を確認する",
+      "observedAt": "2000-01-01T00:00:00Z",
+      "source": "架空の受け入れ用 fixture"
+    },
+    {
+      "kind": "update",
+      "text": "サンプル：手動取り込みを試行",
+      "observedAt": "2000-01-01T00:00:00Z",
+      "source": "架空の受け入れ用 fixture"
+    },
+    {
+      "kind": "decision",
+      "text": "サンプル：集計期間の確認後に比較する",
+      "observedAt": "2000-01-01T00:00:00Z",
+      "source": "架空の受け入れ用 fixture"
+    }
+  ],
+  "observations": [
+    {
+      "kind": "health",
+      "key": "site",
+      "label": "サンプル：サイト表示",
+      "value": "up",
+      "observedAt": "2000-01-01T00:00:00Z",
+      "source": "架空の受け入れ用 fixture",
+      "freshForMinutes": 60
+    },
+    {
+      "kind": "metric",
+      "key": "count",
+      "label": "サンプル：件数",
+      "value": 0,
+      "unit": "件",
+      "observedAt": "2000-01-01T00:00:00Z",
+      "source": "架空の受け入れ用 fixture",
+      "freshForMinutes": 1440
+    }
+  ]
+}

@@ -1,0 +1,113 @@
+import assert from "node:assert/strict";
+import { spawn, execFileSync } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
+import { createServer, request } from "node:http";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { once } from "node:events";
+import { setTimeout as delay } from "node:timers/promises";
+
+const dir = mkdtempSync(join(tmpdir(), "portal-smoke-"));
+const listener = createServer();
+listener.listen(0, "127.0.0.1");
+await once(listener, "listening");
+const port = listener.address().port;
+await new Promise((resolve) => listener.close(resolve));
+const env = {
+  ...process.env,
+  PORT: String(port),
+  PORTAL_DB: join(dir, "test.sqlite"),
+  NEXT_TELEMETRY_DISABLED: "1",
+};
+const dev = process.argv.includes("--dev");
+const child = spawn("npm", dev ? ["run", "dev"] : ["start"], {
+  env,
+  detached: true,
+  stdio: ["ignore", "pipe", "pipe"],
+});
+let log = "";
+child.stdout.on("data", (chunk) => {
+  log += chunk;
+});
+child.stderr.on("data", (chunk) => {
+  log += chunk;
+});
+const closed = once(child, "exit");
+const url = "http://127.0.0.1:" + port;
+try {
+  for (let i = 0; i < 240 && !log.includes("Portal: "); i++) {
+    if (child.exitCode !== null) throw new Error(log);
+    await delay(125);
+  }
+  assert.ok(log.includes("Portal: "), log);
+  const read = async (path) => {
+    const response = await fetch(url + path);
+    assert.equal(response.status, 200, path + ": " + log);
+    return response;
+  };
+  const home = await (await read("/")).text();
+  assert.match(home, /href="\/products\/waitin"/);
+  assert.match(home, /href="\/products\/menute"/);
+  assert.match(home, /未取得/);
+  const api = await read("/api/context");
+  assert.match(api.headers.get("cache-control"), /no-store/);
+  assert.equal((await api.json()).products[0].health.availability, "missing");
+  execFileSync("npm", ["run", "import", "--", "examples/waitin.sample.json"], {
+    env,
+    stdio: "pipe",
+  });
+  const details = await (await read("/products/waitin")).text();
+  const view = await (await read("/api/context")).json();
+  const item = view.products[0];
+  for (const expected of [
+    item.links.admin,
+    item.metric.items[0].source,
+    item.health.items[0].label,
+    ...item.notes.map((n) => n.text),
+    "古い値",
+  ])
+    assert.ok(details.includes(expected), expected);
+  assert.equal(item.metric.items[0].value, 0);
+  assert.equal(item.metric.items[0].freshness, "stale");
+  assert.equal(view.products[1].health.availability, "missing");
+  assert.match(await (await read("/products/menute")).text(), /未登録/);
+  assert.equal((await fetch(url + "/products/unknown")).status, 404);
+  assert.equal(
+    (await fetch(url + "/api/context", { method: "POST" })).status,
+    405,
+  );
+  assert.equal(
+    (
+      await fetch(url + "/api/context", {
+        headers: { origin: "https://invalid.example" },
+      })
+    ).status,
+    403,
+  );
+  const hostStatus = await new Promise((resolve, reject) => {
+    const req = request(
+      url + "/",
+      { headers: { host: "external.invalid" } },
+      (res) => {
+        res.resume();
+        resolve(res.statusCode);
+      },
+    );
+    req.on("error", reject);
+    req.end();
+  });
+  assert.equal(hostStatus, 403);
+  console.log(
+    "PASS " +
+      (dev ? "dev" : "production") +
+      " /, /products, /api/context, npm run import, 空・古い値・ゼロ・404・403・405",
+  );
+} finally {
+  try {
+    process.kill(-child.pid, "SIGTERM");
+  } catch (error) {
+    if (error.code !== "ESRCH") throw error;
+  }
+  await closed;
+  rmSync(dir, { recursive: true, force: true });
+}

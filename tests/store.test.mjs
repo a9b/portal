@@ -1,0 +1,123 @@
+import assert from "node:assert/strict";
+import { afterEach, beforeEach, test } from "node:test";
+import { mkdtempSync, rmSync } from "node:fs";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import { importProduct, snapshot } from "../lib/store.mjs";
+import { allowedRequest } from "../lib/access.mjs";
+
+const at = "2026-05-01T00:00:00Z";
+const now = Date.parse(at);
+const metric = {
+  kind: "metric",
+  key: "count",
+  label: "例",
+  value: 0,
+  observedAt: at,
+  source: "テスト",
+  freshForMinutes: 5,
+};
+const patch = { product: "waitin", observations: [metric] };
+const get = (t = now) => snapshot(t).products[0];
+let dir;
+beforeEach(() => {
+  dir = mkdtempSync(join(tmpdir(), "portal-unit-"));
+  process.env.PORTAL_DB = join(dir, "test.sqlite");
+});
+afterEach(() => {
+  delete process.env.PORTAL_DB;
+  rmSync(dir, { recursive: true, force: true });
+});
+
+test("初回は Waitin と menute のリンク・観測値を未知とする", () => {
+  const view = snapshot(now);
+  assert.deepEqual(
+    view.products.map((p) => p.name),
+    ["Waitin", "menute"],
+  );
+  for (const p of view.products) {
+    assert.deepEqual(p.links, { production: null, admin: null });
+    assert.deepEqual(p.health, { availability: "missing", items: [] });
+    assert.deepEqual(p.metric, { availability: "missing", items: [] });
+    assert.equal(p.notes.length, 0);
+  }
+});
+test("再取り込みでも数値ゼロ・出典を保持し、期限到達時に古くなる", () => {
+  importProduct(patch, now);
+  importProduct(patch, now);
+  const [item] = get().metric.items;
+  assert.equal(item.value, 0);
+  assert.equal(item.source, "テスト");
+  assert.equal(item.freshness, "fresh");
+  assert.equal(get(now + 300000).metric.items[0].freshness, "stale");
+  assert.equal(get().metric.items.length, 1);
+  importProduct(
+    {
+      product: "waitin",
+      observations: [
+        { ...metric, observedAt: "2026-04-30T00:00:00Z", value: 99 },
+      ],
+    },
+    now,
+  );
+  assert.equal(get().metric.items[0].value, 0);
+});
+test("不正な値が1件でもあればリンクや確認事項も変更しない", () => {
+  const links = { production: "https://example.invalid/" };
+  const note = { kind: "check", text: "例", source: "テスト", observedAt: at };
+  importProduct({ product: "waitin", links, notes: [note] }, now);
+  for (const invalid of [
+    { value: null },
+    { value: "0" },
+    { observedAt: "2026-02-31T00:00:00Z" },
+    { observedAt: "2026-05-02T00:00:00Z" },
+    { freshForMinutes: 0 },
+    { source: "" },
+  ]) {
+    assert.throws(() =>
+      importProduct(
+        {
+          product: "waitin",
+          links: { production: null },
+          notes: [],
+          observations: [{ ...metric, ...invalid }],
+        },
+        now,
+      ),
+    );
+  }
+  for (const url of [
+    "javascript:alert(1)",
+    "https://user:secret@example.invalid",
+    "https://example.invalid/?token=x",
+  ]) {
+    assert.throws(() =>
+      importProduct({ product: "waitin", links: { admin: url } }, now),
+    );
+  }
+  assert.equal(get().links.production, links.production);
+  assert.equal(get().notes.length, 1);
+  importProduct(
+    { product: "waitin", links: { production: null }, notes: [] },
+    now,
+  );
+  assert.equal(get().links.production, null);
+  assert.equal(get().notes.length, 0);
+});
+test("ループバックと直接アクセスしたローカル Host の組み合わせを検証する", () => {
+  const allowed = (peer, extra = {}) =>
+    allowedRequest({
+      socket: { remoteAddress: peer },
+      headers: { host: "127.0.0.1:3000", ...extra },
+    });
+  assert.equal(allowed("127.0.0.1"), true);
+  assert.equal(allowed("192.0.2.1"), false);
+  for (const extra of [
+    { host: "example.invalid" },
+    { origin: "https://example.invalid" },
+    { "sec-fetch-site": "cross-site" },
+    { "x-forwarded-for": "127.0.0.1" },
+    { forwarded: "for=127.0.0.1" },
+  ])
+    assert.equal(allowed("127.0.0.1", extra), false);
+});
