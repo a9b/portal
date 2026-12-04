@@ -76,13 +76,16 @@ try {
     assert.match(page, /id="local-title">ローカル開発/);
     assert.ok(page.includes("~/Dropbox/9ualia/" + id));
     assert.match(page, /aria-label="ローカル開発の補足"/);
-    assert.ok(page.includes('href="/products/' + id + '/local" target="_blank"'));
+    assert.match(page, /aria-haspopup="dialog"[^>]*>起動管理<\/button>/);
+    assert.match(page, /<dialog class="launch-dialog" aria-labelledby="[^"]+">/);
+    assert.doesNotMatch(page, /href="[^"]*manage=1"/);
     const stateUrl = url + "/api/local-dev/" + id;
     assert.equal((await fetch(stateUrl, {method: "POST"})).status, 403);
     assert.equal((await fetch(stateUrl, {method: "DELETE", headers: {origin: "https://outside.invalid"}})).status, 403);
     const launchPage = await fetch(url + "/products/" + id + "/local", {redirect: "manual"});
-    assert.ok([200, 307].includes(launchPage.status));
-    if (launchPage.status === 200) assert.match(await launchPage.text(), /ローカル起動/);
+    assert.equal(launchPage.status, 307);
+    const legacy = await fetch(url + "/products/" + id + "/local?manage=1", {redirect: "manual"});
+    assert.equal(legacy.headers.get("location"), "/products/" + id + "?launch=1");
     const icon = await read("/icons/" + id + ".png");
     assert.match(icon.headers.get("content-type"), /image\/png/);
   }

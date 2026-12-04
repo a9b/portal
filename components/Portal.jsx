@@ -1,6 +1,6 @@
 import { portalRepository } from "../lib/catalog.mjs";
 import Head from "next/head";
-import { useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 
 const displayTime = new Intl.DateTimeFormat("ja-JP", {
   timeZone: "Asia/Tokyo", dateStyle: "medium", timeStyle: "short",
@@ -212,90 +212,126 @@ function LocalHelp({ local }) {
   </Help>;
 }
 
-function LocalDevelopment({ id, local }) {
-  const [state, setState] = useState("");
-  useEffect(() => {
-    let active = true;
-    async function refresh() {
-      try {
-        const res = await fetch("/api/local-dev/" + id);
-        if (!res.ok) throw new Error();
-        const data = await res.json();
-        if (active) setState(data.state);
-      } catch {
-        if (active) setState("unavailable");
-      }
+const workingStates = new Set(["starting", "stopping", "slow"]);
+const localProblems = {
+  dependencies: "製品フォルダで npm install を実行してから再試行してください。",
+  missing: "指定の作業フォルダがこの Mac に見つかりません。",
+  mixed: "ポート3000で複数のアプリが動作しています。ポータルを3100に移してから再試行してください。",
+  busy: "専用ポートが別のプロセスで使用されています。既存のプロセスは停止しません。",
+  failed: "開発サーバーが終了しました。原因を確認するにはターミナルで手動起動してください。",
+  slow: "起動を確認できていません。待つかポータルから起動したプロセスを停止できます。",
+};
+
+function LocalDevelopment({ id, name, local, showOnLoad }) {
+  const [current, setCurrent] = useState({state: "checking"});
+  const [pending, setPending] = useState(false);
+  const sequence = useRef(0);
+  const mutation = useRef(false);
+  const dialog = useRef(null);
+  const closeButton = useRef(null);
+  const manageButton = useRef(null);
+  const trigger = useRef(null);
+  const launchTab = useRef(null);
+  const titleId = useId();
+  const request = useCallback(async (method = "GET") => {
+    if (mutation.current) return;
+    const write = method !== "GET";
+    if (write) { mutation.current = true; setPending(true); }
+    const token = ++sequence.current;
+    try {
+      const res = await fetch("/api/local-dev/" + id, { method });
+      if (!res.ok) throw new Error();
+      const next = await res.json();
+      if (token === sequence.current) setCurrent(next);
+    } catch {
+      if (token === sequence.current) setCurrent({state: "unavailable"});
+    } finally {
+      if (write) { mutation.current = false; setPending(false); }
     }
-    refresh();
-    window.addEventListener("focus", refresh);
-    return () => { active = false; window.removeEventListener("focus", refresh); };
   }, [id]);
+  const showDialog = useCallback((target) => {
+    if (dialog.current && !dialog.current.open) {
+      trigger.current = target;
+      dialog.current.showModal();
+      closeButton.current?.focus();
+    }
+    void request();
+  }, [request]);
+  useEffect(() => {
+    if (showOnLoad) showDialog(null);
+    else void request();
+    const refresh = () => void request();
+    window.addEventListener("focus", refresh);
+    return () => {
+      ++sequence.current;
+      window.removeEventListener("focus", refresh);
+      try { launchTab.current?.close(); } catch {}
+    };
+  }, [request, showDialog, showOnLoad]);
+  useEffect(() => {
+    const reserved = launchTab.current;
+    if (reserved && current.state === "ready") {
+      launchTab.current = null;
+      try { if (!reserved.closed) reserved.location.replace(current.url); } catch {}
+    } else if (reserved && !workingStates.has(current.state) && !pending && !mutation.current) {
+      launchTab.current = null;
+      try { reserved.close(); } catch {}
+    }
+    if (!workingStates.has(current.state)) return;
+    const timer = setTimeout(() => void request(), 1200);
+    return () => clearTimeout(timer);
+  }, [current, request, pending]);
+  function startAndOpen() {
+    if (mutation.current) return;
+    try {
+      const reserved = window.open("about:blank", "_blank");
+      if (reserved) {
+        launchTab.current = reserved;
+        reserved.opener = null;
+        reserved.document.title = "ローカル起動";
+        reserved.document.body.textContent = "ローカルの起動を待っています";
+      }
+    } catch {}
+    void request("POST");
+  }
+  const state = current.state;
+  const ready = state === "ready";
+  const status = localLabels[state] || "確認中";
   return <section className="detail-band local-development with-help" aria-labelledby="local-title">
     <h2 id="local-title">ローカル開発</h2>
     <LocalHelp local={local} />
     <div className="local-actions">
-      <NewTabLink href={local.entryUrl}>ローカルを開く</NewTabLink>
-      <Status tone={state === "ready" ? "positive" : "neutral"}>{localLabels[state] || "確認中"}</Status>
-      <NewTabLink href={local.entryUrl + "?manage=1"}>起動管理</NewTabLink>
+      {ready ? <NewTabLink href={local.entryUrl}>ローカルを開く</NewTabLink>
+        : <button type="button" className="check-button" aria-haspopup="dialog" onClick={event => showDialog(event.currentTarget)}>ローカルを開く</button>}
+      <Status tone={ready ? "positive" : "neutral"}>{status}</Status>
+      <button type="button" className="check-button secondary-button" ref={manageButton}
+        aria-haspopup="dialog" onClick={event => showDialog(event.currentTarget)}>起動管理</button>
     </div>
-  </section>;
-}
-
-export function LocalLauncher({ product, initial, managing }) {
-  const [current, setCurrent] = useState(initial);
-  const [autoOpen, setAutoOpen] = useState(false);
-  const [pending, setPending] = useState(false);
-  const id = product.id;
-  useEffect(() => {
-    if (autoOpen && current.state === "ready") {
-      window.location.replace(current.url);
-      return;
-    }
-    if (!["starting", "stopping", "slow"].includes(current.state)) return;
-    const timer = setTimeout(async () => {
-      try {
-        const res = await fetch("/api/local-dev/" + id);
-        if (!res.ok) throw new Error();
-        setCurrent(await res.json());
-      } catch { setCurrent({state: "unavailable"}); }
-    }, 1200);
-    return () => clearTimeout(timer);
-  }, [current, id, autoOpen]);
-  async function action(method) {
-    setPending(true);
-    setAutoOpen(method === "POST" && !managing);
-    try {
-      const res = await fetch("/api/local-dev/" + id, {method});
-      if (!res.ok) throw new Error();
-      setCurrent(await res.json());
-    } catch { setCurrent({state: "unavailable"}); }
-    finally { setPending(false); }
-  }
-  const state = current.state;
-  const blocked = {
-    dependencies: "製品フォルダで npm install を実行してから再試行してください。",
-    missing: "指定の作業フォルダがこの Mac に見つかりません。",
-    mixed: "ポート3000で複数のアプリが動作しています。ポータルを3100に移してから再試行してください。",
-    busy: "専用ポートが別のプロセスで使用されています。既存のプロセスは停止しません。",
-    failed: "開発サーバーが終了しました。原因を確認するにはターミナルで手動起動してください。",
-    slow: "起動を確認できていません。待つかポータルから起動したプロセスを停止できます。",
-    unavailable: "状態を取得できません",
-  };
-  return <section className="detail-band local-development with-help">
-    <h2>ローカル起動</h2>
-    <LocalHelp local={product.local} />
-    <div className="local-actions">
-      <Status tone={state === "ready" ? "positive" : "neutral"}>{localLabels[state] || "確認中"}</Status>
-      {["idle", "failed", "dependencies"].includes(state) &&
-        <button type="button" className="check-button" onClick={() => action("POST")} disabled={pending}>
-          {managing ? "起動" : "起動して開く"}
-        </button>}
-      {state === "ready" && <NewTabLink href={current.url}>ローカルを開く</NewTabLink>}
-      {current.managed && <button type="button" className="check-button" onClick={() => action("DELETE")} disabled={pending}>停止</button>}
-      {!["starting", "stopping", "slow"].includes(state) &&
-        <button type="button" className="check-button" onClick={() => action("GET")} disabled={pending}>状態を更新</button>}
-    </div>
-    <p className="meta" role="status">{blocked[state] || (state === "starting" ? "起動の確認後に開きます" : "")}</p>
+    <dialog className="launch-dialog" ref={dialog} aria-labelledby={titleId} onClose={() => {
+      const target = trigger.current;
+      if (target?.isConnected) target.focus();
+      else manageButton.current?.focus();
+    }}>
+      <div className="dialog-heading">
+        <h2 id={titleId}>{name} の起動管理</h2>
+        <button type="button" className="check-button secondary-button" ref={closeButton}
+          onClick={() => dialog.current?.close()}>閉じる</button>
+      </div>
+      <div role="status" aria-live="polite" className="dialog-status">
+        <Status tone={ready ? "positive" : "neutral"}>{status}</Status>
+        {localProblems[state] && <p className="meta">{localProblems[state]}</p>}
+        {state === "starting" && <p className="meta">起動の確認後に開きます</p>}
+      </div>
+      <div className="local-actions">
+        {["idle", "failed", "dependencies"].includes(state) &&
+          <button type="button" className="check-button primary-button" onClick={startAndOpen} disabled={pending}>起動して開く</button>}
+        {ready && <NewTabLink href={local.entryUrl}>ローカルを開く</NewTabLink>}
+        {current.managed && state !== "stopping" &&
+          <button type="button" className="check-button" onClick={() => void request("DELETE")} disabled={pending}>停止</button>}
+        {!workingStates.has(state) && !ready && state !== "checking" &&
+          <button type="button" className="check-button secondary-button" onClick={() => void request()} disabled={pending}>状態を更新</button>}
+      </div>
+    </dialog>
   </section>;
 }
 
@@ -325,7 +361,7 @@ function Directory({ id, name, resources }) {
   </section>;
 }
 
-export function ProductCard({ product, detail = false }) {
+export function ProductCard({ product, detail = false, showLaunch = false }) {
   const { id, name, links, health, metric, notes } = product;
   const checks = notes.filter(n => n.kind === "check");
   const guides = {
@@ -351,7 +387,7 @@ export function ProductCard({ product, detail = false }) {
       {statusPanels}
       {checkPanel}
     </section>
-    <LocalDevelopment id={id} local={product.local} />
+    <LocalDevelopment id={id} name={name} local={product.local} showOnLoad={showLaunch} />
     <Directory id={id} name={name} resources={product.resources} />
     <section className="detail-band" aria-labelledby="log-title">
       <h2 id="log-title">運用の記録</h2>

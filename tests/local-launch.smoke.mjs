@@ -52,8 +52,11 @@ try {
   assert.equal((await api("GET")).state, "idle", "Fixture port must be free");
   const entry = origin + "/products/waitin/local";
   const idle = await fetch(entry, {redirect: "manual"});
-  assert.equal(idle.status, 200);
-  assert.match(await idle.text(), /起動して開く/);
+  assert.equal(idle.status, 307);
+  assert.equal(idle.headers.get("location"), "/products/waitin?launch=1");
+  const detail = await fetch(origin + idle.headers.get("location"));
+  assert.equal(detail.status, 200);
+  assert.match(await detail.text(), /<dialog class="launch-dialog"/);
   assert.equal((await api("POST")).state, "starting");
   const ready = await until(() => api("GET"), value => value.state === "ready");
   assert.deepEqual(ready, {state: "ready", url: "http://127.0.0.1:3201/", managed: true});

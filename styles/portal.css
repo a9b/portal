@@ -1,5 +1,6 @@
 :root {
   color-scheme: light;
+  --backdrop: rgb(25 40 35 / .38);
   --paper: #f7f8f5;
   --surface: #fff;
   --ink: #192823;
@@ -122,6 +123,19 @@ time, .value { font-variant-numeric: tabular-nums; }
 .local-development h2 { margin-block-end: .55rem; padding-inline-end: 2.5rem; }
 .local-development > .help { inset-block-start: 1rem; inset-inline-end: 1rem; }
 .local-development .help-text { max-width: min(25rem, calc(100vw - 4rem)); }
+.launch-dialog {
+  inset: 0; inline-size: min(29rem, calc(100% - 2rem)); max-block-size: calc(100% - 2rem);
+  border: 1px solid var(--line); border-radius: .6rem; padding: 1rem 1.15rem;
+  background: var(--surface); color: var(--ink); overscroll-behavior: contain;
+}
+.launch-dialog::backdrop { background: var(--backdrop); }
+.dialog-heading { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+.dialog-heading h2 { padding: 0; margin: 0; }
+.dialog-status { margin-block: .6rem .85rem; }
+.dialog-status p { margin-block-start: .3rem; }
+.secondary-button { border-color: var(--line); color: var(--ink); }
+.primary-button { background: var(--accent); color: var(--surface); }
+.primary-button:hover { background: var(--ink); }
 .local-tooltip-line { display: block; }
 .local-tooltip-line + .local-tooltip-line { margin-block-start: .2rem; }
 .local-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .7rem; margin-block-end: .25rem; }
