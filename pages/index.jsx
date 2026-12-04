@@ -13,12 +13,12 @@ export default function Home({ view }) {
       if (running || document.visibilityState === "hidden") return;
       running = true;
       try {
-        const response = await fetch("/api/local-dev");
+        const response = await fetch("/api/local-dev?details=1");
         if (!response.ok) throw new Error();
         const statuses = await response.json();
         if (active) setLocalStates(statuses);
       } catch {
-        if (active) setLocalStates(Object.fromEntries(view.products.map(p => [p.id, "unavailable"])));
+        if (active) setLocalStates(Object.fromEntries(view.products.map(p => [p.id, {state: "unavailable"}])));
       } finally {
         running = false;
       }

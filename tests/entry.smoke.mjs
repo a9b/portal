@@ -50,7 +50,8 @@ try {
   assert.match(home, /href="\/products\/menute"/);
   assert.match(home, /未取得/);
   assert.equal((home.match(/class="overview-local"/g) ?? []).length, 2);
-  assert.equal((home.match(/aria-haspopup="dialog"[^>]*>起動管理<\/button>/g) ?? []).length, 2);
+  assert.equal((home.match(/>local 確認中<\/span>/g) ?? []).length, 2);
+  assert.doesNotMatch(home, /起動済み|>起動管理<\/button>/);
   assert.equal((await fetch(url + "/api/local-dev", {method: "POST"})).status, 405);
   const summary = await (await read("/api/local-dev")).json();
   assert.deepEqual(Object.keys(summary).sort(), ["menute", "waitin"]);
@@ -81,7 +82,8 @@ try {
     assert.match(page, /<h2 id="[^"]+">ローカル開発<\/h2>/);
     assert.ok(page.includes("~/Dropbox/9ualia/" + id));
     assert.match(page, /aria-label="ローカル開発の補足"/);
-    assert.match(page, /aria-haspopup="dialog"[^>]*>起動管理<\/button>/);
+    assert.match(page, />local 確認中<\/span>/);
+    assert.doesNotMatch(page, /起動済み|>起動管理<\/button>/);
     assert.match(page, /<dialog class="launch-dialog" aria-labelledby="[^"]+">/);
     assert.doesNotMatch(page, /href="[^"]*manage=1"/);
     const stateUrl = url + "/api/local-dev/" + id;

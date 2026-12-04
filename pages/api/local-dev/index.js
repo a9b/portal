@@ -10,10 +10,13 @@ export default async function handler(req, res) {
     return res.status(405).end();
   }
   const states = {};
+  const showDetails = req.query.details === "1";
   for (let i = 0; i < catalog.length; i += 4) {
     await Promise.all(catalog.slice(i, i + 4).map(async ({id}) => {
-      try { states[id] = (await localStatus(id)).state; }
-      catch { states[id] = "unavailable"; }
+      let status;
+      try { status = await localStatus(id); }
+      catch { status = {state: "unavailable"}; }
+      states[id] = showDetails ? status : status.state;
     }));
   }
   return res.status(200).json(states);

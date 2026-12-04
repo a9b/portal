@@ -195,8 +195,8 @@ function SocialLinks({ name, resources }) {
 }
 
 const localLabels = {
-  idle: "未起動", ready: "起動済み", starting: "起動中", stopping: "停止中",
-  slow: "起動待ち", mixed: "起動済み・接続先競合", busy: "空きポートなし",
+  starting: "起動中", stopping: "停止中",
+  slow: "起動待ち", mixed: "接続先が競合", busy: "空きポートなし",
   dependencies: "依存関係が未準備", missing: "作業フォルダなし",
   failed: "起動失敗", unhealthy: "ページ表示エラー", unsupported: "Macで利用可能", unavailable: "状態を取得できません",
 };
@@ -216,11 +216,11 @@ const workingStates = new Set(["starting", "stopping", "slow"]);
 const localProblems = {
   dependencies: "製品フォルダで npm install を実行してから再試行してください。",
   missing: "指定の作業フォルダがこの Mac に見つかりません。",
-  mixed: "ポート3000で複数のアプリが動作しています。ポータルを3100に移してから再試行してください。",
+  mixed: "ポート3000で複数のアプリが動作しています。",
   busy: "候補ポートがすべて使用中です。既存のプロセスは停止しません。",
   failed: "開発サーバーが終了しました。原因を確認するにはターミナルで手動起動してください。",
   unhealthy: "ページの表示に失敗しました。開発サーバーを確認してから再試行してください。",
-  slow: "起動を確認できていません。待つかポータルから起動したプロセスを停止できます。",
+  slow: "起動を待っています",
 };
 
 function LocalDevelopment({ id, name, local, showOnLoad, compact = false, overviewState, onStatus }) {
@@ -230,7 +230,7 @@ function LocalDevelopment({ id, name, local, showOnLoad, compact = false, overvi
   const mutation = useRef(false);
   const dialog = useRef(null);
   const closeButton = useRef(null);
-  const manageButton = useRef(null);
+  const primaryControl = useRef(null);
   const trigger = useRef(null);
   const launchTab = useRef(null);
   const titleId = useId();
@@ -246,12 +246,12 @@ function LocalDevelopment({ id, name, local, showOnLoad, compact = false, overvi
       const next = await res.json();
       if (token === sequence.current) {
         setCurrent(next);
-        onStatus?.(id, next.state);
+        onStatus?.(id, next);
       }
     } catch {
       if (token === sequence.current) {
         setCurrent({state: "unavailable"});
-        onStatus?.(id, "unavailable");
+        onStatus?.(id, {state: "unavailable"});
       }
     } finally {
       if (write) { mutation.current = false; setPending(false); }
@@ -304,48 +304,48 @@ function LocalDevelopment({ id, name, local, showOnLoad, compact = false, overvi
   }
   const state = current.state;
   const ready = state === "ready";
-  const status = localLabels[state] || "確認中";
-  const displayedState = compact ? overviewState ?? state : state;
-  const displayedReady = displayedState === "ready";
-  const canStart = ["idle", "failed"].includes(displayedState);
+  const display = compact ? overviewState ?? current : current;
+  const portLabel = ({url}) => url ? "localhost:" + new URL(url).port + " 開く" : "local 開く";
   const openDialog = event => showDialog(event.currentTarget);
-  return <section className={compact ? "overview-local" : "detail-band local-development with-help"} aria-labelledby={regionId}>
-    {compact ? <span id={regionId}>ローカル開発</span> : <h2 id={regionId}>ローカル開発</h2>}
-    {!compact && <LocalHelp local={local} />}
+  const dialogMessage = state === "unhealthy" && current.httpStatus
+    ? "ページ表示エラー（HTTP " + current.httpStatus + "）"
+    : localProblems[state] ?? (ready || state === "idle" ? "" : localLabels[state] || "確認中");
+  return <section className={compact ? "overview-local" : "detail-band local-development with-help"}
+    aria-label={compact ? name + "のローカル開発" : undefined} aria-labelledby={compact ? undefined : regionId}>
+    {!compact && <><h2 id={regionId}>ローカル開発</h2><LocalHelp local={local} /></>}
     <div className="local-actions">
-      <Status tone={displayedReady ? "positive" : "neutral"}>{localLabels[displayedState] || "確認中"}</Status>
-      {displayedReady && <NewTabLink href={local.entryUrl}>{compact ? "開く" : "ローカルを開く"}</NewTabLink>}
-      {compact && canStart &&
-        <button type="button" className="check-button" aria-haspopup="dialog" onClick={openDialog}>起動</button>}
-      {(!compact || !canStart) && <button type="button" className="check-button secondary-button" ref={manageButton}
-        aria-haspopup="dialog" onClick={openDialog}>起動管理</button>}
-      {!compact && !displayedReady &&
-        <button type="button" className="check-button" aria-haspopup="dialog" onClick={openDialog}>ローカルを開く</button>}
+      {display.state === "ready"
+        ? <NewTabLink ref={primaryControl} href={local.entryUrl}>{portLabel(display)}</NewTabLink>
+        : display.state === "checking"
+          ? <span role="status">local 確認中</span>
+          : <button type="button" className="check-button" ref={primaryControl}
+              aria-haspopup="dialog" onClick={openDialog}>local {display.state === "idle" ? "起動" : localLabels[display.state]}</button>}
+      {!compact && display.state === "ready" && display.managed &&
+        <button type="button" className="check-button secondary-button" aria-haspopup="dialog"
+          onClick={openDialog}>停止</button>}
     </div>
     <dialog className="launch-dialog" ref={dialog} aria-labelledby={titleId} onClose={() => {
       const target = trigger.current;
       if (target?.isConnected) target.focus();
-      else manageButton.current?.focus();
+      else primaryControl.current?.focus();
     }}>
       <div className="dialog-heading">
-        <h2 id={titleId}>{name} の起動管理</h2>
+        <h2 id={titleId}>{name} のローカル</h2>
         <button type="button" className="check-button secondary-button" ref={closeButton}
           onClick={() => dialog.current?.close()}>閉じる</button>
       </div>
-      <div role="status" aria-live="polite" className="dialog-status">
-        <Status tone={ready ? "positive" : "neutral"}>{status}</Status>
-        {localProblems[state] && <p className="meta">{localProblems[state]}</p>}
-        {state === "unhealthy" && current.httpStatus && <p className="meta">HTTP {current.httpStatus}</p>}
-        {state === "starting" && <p className="meta">起動の確認後に開きます</p>}
-      </div>
+      {dialogMessage && <p role="status" className="dialog-status meta">{dialogMessage}</p>}
       <div className="local-actions">
-        {["idle", "failed", "dependencies"].includes(state) &&
-          <button type="button" className="check-button primary-button" onClick={startAndOpen} disabled={pending}>起動して開く</button>}
-        {ready && <NewTabLink href={local.entryUrl}>ローカルを開く</NewTabLink>}
+        {["idle", "failed"].includes(state) &&
+          <button type="button" className="check-button primary-button" onClick={startAndOpen} disabled={pending}>
+            {state === "idle" ? "起動して開く" : "再試行"}
+          </button>}
+        {ready && <NewTabLink href={local.entryUrl}>{portLabel(current)}</NewTabLink>}
         {current.managed && state !== "stopping" &&
-          <button type="button" className="check-button" onClick={() => void request("DELETE")} disabled={pending}>停止</button>}
-        {!workingStates.has(state) && !ready && state !== "checking" &&
-          <button type="button" className="check-button secondary-button" onClick={() => void request()} disabled={pending}>状態を更新</button>}
+          <button type="button" className="check-button secondary-button" onClick={() => void request("DELETE")}
+            disabled={pending}>停止</button>}
+        {!workingStates.has(state) && !["idle", "failed", "ready", "checking"].includes(state) &&
+          <button type="button" className="check-button secondary-button" onClick={() => void request()} disabled={pending}>再確認</button>}
       </div>
     </dialog>
   </section>;

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { mkdirSync, mkdtempSync, writeFileSync, rmSync } from "node:fs";
-import { createServer } from "node:net";
+import { createConnection, createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
@@ -20,7 +20,17 @@ await new Promise(resolve => listener.close(resolve));
 const dir = mkdtempSync(join(tmpdir(), "portal-launch-smoke-"));
 const blocker = createServer();
 blocker.listen({port: 3202, host: "127.0.0.1", exclusive: true});
-await once(blocker, "listening");
+try {
+  await once(blocker, "listening");
+} catch (error) {
+  if (error.code !== "EADDRINUSE") throw error;
+  // The local product can already occupy the preferred port. Do not stop it.
+}
+async function preferredStillOccupied() {
+  const connection = createConnection({port: 3202, host: "127.0.0.1"});
+  try { await once(connection, "connect"); }
+  finally { connection.destroy(); }
+}
 const fixture = join(dir, "Dropbox", "9ualia", "menute", "node_modules", "next", "dist", "bin", "next");
 mkdirSync(dirname(fixture), {recursive: true});
 writeFileSync(fixture, `
@@ -78,18 +88,20 @@ try {
   assert.deepEqual(ready, {state: "ready", url: "http://127.0.0.1:3221/", managed: true});
   assert.equal(await (await fetch(ready.url)).text(), "local launch fixture http://127.0.0.1:3221");
   assert.equal((await summary()).menute, "ready");
-  assert.equal(blocker.listening, true);
+  const overview = await fetch(origin + "/api/local-dev?details=1").then(res => res.json());
+  assert.deepEqual(overview.menute, ready, "Overview must receive the verified fallback port");
+  await preferredStillOccupied();
   const next = await fetch(entry, {redirect: "manual"});
   assert.equal(next.status, 307);
   assert.equal(next.headers.get("location"), ready.url);
   assert.equal((await api("DELETE")).state, "stopping");
   await until(() => api("GET"), value => value.state === "idle");
   assert.equal((await summary()).menute, "idle");
-  assert.equal(blocker.listening, true);
+  await preferredStillOccupied();
   console.log("PASS macOS launcher: HTTP 500 stays in portal, recovery, fallback, top status, redirect, stop");
 } finally {
   child.kill("SIGTERM");
   await closed;
-  await new Promise(resolve => blocker.close(resolve));
+  if (blocker.listening) await new Promise(resolve => blocker.close(resolve));
   rmSync(dir, {recursive: true, force: true});
 }
