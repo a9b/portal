@@ -132,3 +132,12 @@ test("手動観測は選択した製品だけに保存し、既存メモと観�
   assert.equal(view.products[0].metric.items[0].value, 0);
   assert.equal(view.products[1].health.availability, "missing");
 });
+
+
+test("製品の起動候補ポートは他製品と重複しない", () => {
+  const ports = snapshot(now).products.flatMap(product => [
+    product.local.launchPort, ...product.local.fallbackPorts,
+  ]);
+  assert.equal(new Set(ports).size, ports.length);
+  assert.ok(ports.every(port => Number.isInteger(port) && port > 1024 && port < 65536));
+});

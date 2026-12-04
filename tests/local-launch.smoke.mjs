@@ -18,13 +18,16 @@ await once(listener, "listening");
 const port = listener.address().port;
 await new Promise(resolve => listener.close(resolve));
 const dir = mkdtempSync(join(tmpdir(), "portal-launch-smoke-"));
+const blocker = createServer();
+blocker.listen({port: 3201, host: "127.0.0.1", exclusive: true});
+await once(blocker, "listening");
 const fixture = join(dir, "Dropbox", "9ualia", "waitin", "node_modules", "next", "dist", "bin", "next");
 mkdirSync(dirname(fixture), {recursive: true});
 writeFileSync(fixture, `
   const { createServer } = require("node:http");
   const host = process.argv[process.argv.indexOf("--hostname") + 1];
   const port = +process.argv[process.argv.indexOf("--port") + 1];
-  createServer((_req, res) => res.end("local launch fixture")).listen(port, host);
+  createServer((_req, res) => res.end("local launch fixture " + process.env.AUTH_URL)).listen(port, host);
 `);
 const child = spawn(process.execPath, ["server.mjs"], {
   env: {...process.env, HOME: dir, PORTAL_DB: join(dir, "portal.sqlite"), PORT: String(port)},
@@ -49,7 +52,9 @@ async function until(check, predicate) {
 }
 try {
   await until(() => log, value => value.includes("Portal: "));
-  assert.equal((await api("GET")).state, "idle", "Fixture port must be free");
+  assert.equal((await api("GET")).state, "idle", "Occupied preferred port must not block other candidates");
+  const summary = () => fetch(origin + "/api/local-dev").then(res => res.json());
+  assert.equal((await summary()).waitin, "idle");
   const entry = origin + "/products/waitin/local";
   const idle = await fetch(entry, {redirect: "manual"});
   assert.equal(idle.status, 307);
@@ -59,16 +64,21 @@ try {
   assert.match(await detail.text(), /<dialog class="launch-dialog"/);
   assert.equal((await api("POST")).state, "starting");
   const ready = await until(() => api("GET"), value => value.state === "ready");
-  assert.deepEqual(ready, {state: "ready", url: "http://127.0.0.1:3201/", managed: true});
-  assert.equal(await (await fetch(ready.url)).text(), "local launch fixture");
+  assert.deepEqual(ready, {state: "ready", url: "http://127.0.0.1:3211/", managed: true});
+  assert.equal(await (await fetch(ready.url)).text(), "local launch fixture http://127.0.0.1:3211");
+  assert.equal((await summary()).waitin, "ready");
+  assert.equal(blocker.listening, true);
   const next = await fetch(entry, {redirect: "manual"});
   assert.equal(next.status, 307);
   assert.equal(next.headers.get("location"), ready.url);
   assert.equal((await api("DELETE")).state, "stopping");
   await until(() => api("GET"), value => value.state === "idle");
-  console.log("PASS macOS launcher: idle screen, start, readiness, redirect, stop");
+  assert.equal((await summary()).waitin, "idle");
+  assert.equal(blocker.listening, true);
+  console.log("PASS macOS launcher: occupied port, fallback URL and origin, top status, redirect, stop");
 } finally {
   child.kill("SIGTERM");
   await closed;
+  await new Promise(resolve => blocker.close(resolve));
   rmSync(dir, {recursive: true, force: true});
 }

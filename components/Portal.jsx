@@ -196,7 +196,7 @@ function SocialLinks({ name, resources }) {
 
 const localLabels = {
   idle: "未起動", ready: "起動済み", starting: "起動中", stopping: "停止中",
-  slow: "起動待ち", mixed: "ポート3000で競合", busy: "専用ポート使用中",
+  slow: "起動待ち", mixed: "起動済み・接続先競合", busy: "空きポートなし",
   dependencies: "依存関係が未準備", missing: "作業フォルダなし",
   failed: "起動失敗", unsupported: "Macで利用可能", unavailable: "状態を取得できません",
 };
@@ -217,7 +217,7 @@ const localProblems = {
   dependencies: "製品フォルダで npm install を実行してから再試行してください。",
   missing: "指定の作業フォルダがこの Mac に見つかりません。",
   mixed: "ポート3000で複数のアプリが動作しています。ポータルを3100に移してから再試行してください。",
-  busy: "専用ポートが別のプロセスで使用されています。既存のプロセスは停止しません。",
+  busy: "候補ポートがすべて使用中です。既存のプロセスは停止しません。",
   failed: "開発サーバーが終了しました。原因を確認するにはターミナルで手動起動してください。",
   slow: "起動を確認できていません。待つかポータルから起動したプロセスを停止できます。",
 };
@@ -361,7 +361,7 @@ function Directory({ id, name, resources }) {
   </section>;
 }
 
-export function ProductCard({ product, detail = false, showLaunch = false }) {
+export function ProductCard({ product, detail = false, showLaunch = false, localState }) {
   const { id, name, links, health, metric, notes } = product;
   const checks = notes.filter(n => n.kind === "check");
   const guides = {
@@ -406,6 +406,10 @@ export function ProductCard({ product, detail = false, showLaunch = false }) {
       <a className="details" href={href} aria-label={name + "の詳細"}>詳細</a>
     </div>
     <Links links={links} repository={product.repository} />
+    <p className="overview-local">
+      <span>ローカル開発</span>
+      <Status tone={localState === "ready" ? "positive" : "neutral"}>{localLabels[localState] || "確認中"}</Status>
+    </p>
     {statusPanels}
     {checkPanel}
   </article>;

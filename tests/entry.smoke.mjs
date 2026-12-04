@@ -49,6 +49,10 @@ try {
   assert.match(home, /href="\/products\/waitin"/);
   assert.match(home, /href="\/products\/menute"/);
   assert.match(home, /未取得/);
+  assert.equal((home.match(/class="overview-local"/g) ?? []).length, 2);
+  assert.equal((await fetch(url + "/api/local-dev", {method: "POST"})).status, 405);
+  const summary = await (await read("/api/local-dev")).json();
+  assert.deepEqual(Object.keys(summary).sort(), ["menute", "waitin"]);
   assert.ok(home.includes("https://github.com/a9b/portal"));
   assert.ok(home.includes("https://waitin.app/"));
   assert.ok(home.includes("https://menute.app/admin"));
