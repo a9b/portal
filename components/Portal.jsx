@@ -33,23 +33,27 @@ function BrandLink({ label, children, ...props }) {
   </NewTabLink>;
 }
 
-export function Layout({ title, children }) {
+export function Layout({ title, children, section = "products", productDetail = false }) {
   return <>
     <Head>
-      <title>{title} | クオリア</title>
+      <title>{title + " | クオリア"}</title>
+      <link rel="icon" href="/icons/portal.svg" type="image/svg+xml" />
       <meta name="robots" content="noindex,nofollow" />
     </Head>
     <a className="skip" href="#main">本文へ移動</a>
     <header>
       <div className="bar">
-        <a className="brand" href="/">9ualia</a>
-        <span>運営ポータル</span>
-        <a className="cloud-nav" href="/cloud">クラウド</a>
+        <a className="portal-brand" href="/" aria-label="プロダクトに戻る">
+          <img src="/icons/portal.svg" width="34" height="34" alt="" />
+        </a>
+        <nav className="primary-nav" aria-label="ポータル">
+          <a href="/" aria-current={section === "products" ? (productDetail ? "location" : "page") : undefined}>プロダクト</a>
+          <a href="/cloud" aria-current={section === "cloud" ? "page" : undefined}>クラウド</a>
+        </nav>
       </div>
     </header>
     <main id="main">{children}</main>
     <footer>
-      <span>クオリア 運営ポータル</span>
       <BrandLink label="GitHub" href={portalRepository}>ポータルの GitHub</BrandLink>
       <NewTabLink href="/api/context">AI 用 JSON</NewTabLink>
     </footer>
@@ -616,7 +620,7 @@ export function ProductCard({ product, detail = false, showLaunch = false, local
     decision: "記入例 見送った案と再検討の条件",
   };
   const href = "/products/" + id;
-  const statusPanels = <div className="pair">
+  const statusPanels = <div className={product.reachability ? "pair" : "single-status"}>
     {product.reachability && <Reachability product={id} initialHealth={health} detail={detail} targetLabel={product.reachability.label} />}
     <Observations title="主要指標" group={{items: operationsMetrics, kpis: metric.kpis}} help={guides.metric} detail={detail} compact={!detail}
       action={detail ? <MetricEntry product={id} kpis={metric.kpis || []} onSaved={setEditedMetric} /> : undefined} />
@@ -649,7 +653,6 @@ export function ProductCard({ product, detail = false, showLaunch = false, local
         <img src={product.icon} width="38" height="38" alt="" />
         <h2><a href={href}>{name}</a></h2>
       </div>
-      <a className="details" href={href} aria-label={name + "の詳細"}>詳細</a>
     </div>
     <div className="overview-actions">
       <Links links={links} repository={product.repository} labels={product.linkLabels} />

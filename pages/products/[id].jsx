@@ -7,12 +7,7 @@ export function getServerSideProps(context) {
 }
 export default function Detail({ product, showLaunch }) {
   return (
-    <Layout title={product.name}>
-      <nav className="breadcrumb" aria-label="パンくず">
-        <a href="/">プロダクト一覧</a>
-        <span> / </span>
-        {product.name}
-      </nav>
+    <Layout title={product.name} productDetail>
       <div className="heading">
         <h1><img src={product.icon} width="40" height="40" alt="" /> {product.name}</h1>
       </div>

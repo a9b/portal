@@ -35,10 +35,8 @@ export default function Home({ view }) {
     };
   }, [view.products]);
   return (
-    <Layout title="プロダクト一覧">
-      <div className="heading">
-        <h1>プロダクト一覧</h1>
-      </div>
+    <Layout title="プロダクト">
+      <h1 className="visually-hidden">プロダクト</h1>
       <div className="grid">
         {view.products.map((p) => (
           <ProductCard key={p.id} product={p} localState={localStates[p.id]} onLocalStatus={onLocalStatus} />

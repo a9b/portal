@@ -23,11 +23,12 @@ test("HTTP 失敗と通信失敗を区別して保存に渡す", async () => {
   assert.match(offline.source, /通信失敗/);
 });
 
-test("Rowdeck はサポートページのみ確認し、Bowl Brawl の HTTP 到達確認は行わない", async () => {
-  const read = async url => {
-    assert.equal(url, "https://rowdeck.9ualia.workers.dev/");
-    return {status: 200};
-  };
-  assert.equal((await observeReachability("rowdeck", read)).value, "up");
-  assert.equal(await observeReachability("roblox-tamaire", () => assert.fail("非公開ゲームに送信しない")), null);
+test("外部プラットフォームに配信する対象には確認リクエストを送らない", async () => {
+  for(const id of ["rowdeck","roblox-tamaire","pokoge"]) {
+    assert.equal(await observeReachability(id, () => assert.fail("対象外の URL に送信しない")), null);
+  }
+  assert.equal((await observeReachability("9ualia-website", async url => {
+    assert.equal(url,"https://about.9ualia.com/");
+    return {status:200};
+  })).value,"up");
 });

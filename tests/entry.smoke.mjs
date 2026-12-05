@@ -51,8 +51,14 @@ try {
   const cloud = await (await read("/cloud")).text();
   assert.match(cloud, /Google Cloud（GCP）/);
   assert.match(cloud, /AWS コンソール/);
-  assert.equal((await fetch(url + "/api/cloud-health/gcp")).status,405);
-  assert.equal((await fetch(url + "/api/cloud-health/gcp",{method:"POST"})).status,403);
+  assert.match(cloud, /<a href="\/"[^>]*>プロダクト<\/a>/);
+  assert.match(cloud, /href="\/cloud" aria-current="page"/);
+  assert.match(home, /href="\/" aria-current="page"/);
+  assert.doesNotMatch(cloud, /公開障害を確認|個別の障害・請求は各コンソールで確認/);
+  assert.doesNotMatch(home, /運営ポータル|プロダクト一覧|>詳細<\/a>/);
+  assert.match(home, /rel="icon" href="\/icons\/portal.svg"/);
+  await read("/icons/portal.svg");
+  assert.equal((await fetch(url + "/api/cloud-health/gcp",{method:"POST",headers:{origin:url}})).status,404);
   assert.doesNotMatch(home, /<span class="local">ローカル<\/span>|表示時刻/);
   const rows = [...home.matchAll(/<div class="overview-actions">([\s\S]*?)<dialog/g)];
   assert.equal(rows.length, 6);
@@ -80,6 +86,13 @@ try {
     assert.equal(product.local.mode, mode);
     assert.equal(product.metric.kpis.length, 0);
     assert.equal(product.analytics.configured.ga4, false);
+    if (id !== "9ualia-website") {
+      assert.doesNotMatch(html,/死活観測|今すぐ到達確認/);
+      assert.equal(product.reachability,null);
+      assert.equal((await fetch(url+"/api/reachability/"+id,{method:"POST",headers:{origin:url}})).status,404);
+    } else {
+      assert.match(html,/今すぐ到達確認/);
+    }
     await read(product.icon);
     if (mode === "manual") {
       assert.equal(summary[id], "manual");
@@ -88,9 +101,7 @@ try {
     }
   }
   assert.doesNotMatch(await (await read("/products/roblox-tamaire")).text(), /今すぐ到達確認/);
-  assert.match(await (await read("/products/rowdeck")).text(), /サポートページを確認/);
   const pokogePage = await (await read("/products/pokoge")).text();
-  assert.match(pokogePage, /宅配ボックス番の公開ページを確認/);
   assert.match(pokogePage, /id="games"/);
   assert.match(pokogePage, /href="https:\/\/pokoge.com\/pdp\/console\?p=games"/);
   const games = context.products.find(product=>product.id==="pokoge").games;
@@ -169,7 +180,7 @@ try {
   assert.match(waitinDirectory, /role="tooltip" hidden=""/);
   assert.match(waitinDirectory, /<a href="https:\/\/waitin.app\/" target="_blank" rel="noopener noreferrer">/);
   assert.match(waitinDirectory, /href="\/api\/context" target="_blank"/);
-  assert.match(waitinDirectory, /<a href="\/"[^>]*>プロダクト一覧<\/a>/);
+  assert.match(waitinDirectory, /<a href="\/"[^>]*>プロダクト<\/a>/);
   assert.doesNotMatch(waitinDirectory, /<details/);
   assert.ok(waitinDirectory.indexOf("運用状況") < waitinDirectory.indexOf("関連リンク"));
   assert.equal((await fetch(url + "/api/reachability/waitin")).status, 405);

@@ -33,18 +33,16 @@ header { background: var(--surface); border-block-end: 1px solid var(--line); }
   display: flex; flex-wrap: wrap; align-items: center;
 }
 .bar { min-height: 3.55rem; gap: .85rem; padding-block: .35rem; color: var(--muted); font-size: .88rem; }
-.brand { color: var(--ink); font-weight: 800; font-size: 1.3rem; text-decoration: none; }
-main { padding-block: 2rem 3rem; min-height: 68vh; }
+main { padding-block: 1.15rem 2.25rem; min-height: 68vh; }
 .heading { justify-content: space-between; align-items: baseline; gap: .5rem 1rem; margin-block-end: 1.1rem; }
 h1 { font-size: clamp(1.85rem, 3vw, 2.6rem); line-height: 1.25; }
 h2 { font-size: 1.23rem; line-height: 1.35; }
 h3 { font-size: .94rem; line-height: 1.35; }
 h1, h2, h3, .note, .facts dd { min-width: 0; overflow-wrap: anywhere; }
 .heading img { margin-inline-end: .25rem; vertical-align: middle; }
-.timestamp, .meta, .empty, .breadcrumb, .resource-type { color: var(--muted); font-size: .84rem; }
+.timestamp, .meta, .empty, .resource-type { color: var(--muted); font-size: .84rem; }
 time, .value { font-variant-numeric: tabular-nums; }
 .timestamp { display: flex; flex-wrap: wrap; gap: .3rem .55rem; }
-.breadcrumb { margin-block-end: .85rem; }
 .grid, .pair, .directory { display: grid; gap: .8rem 1.25rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .card, .detail-band {
   min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: .6rem;
@@ -54,7 +52,6 @@ time, .value { font-variant-numeric: tabular-nums; }
 .product-heading { gap: .65rem; min-width: 0; flex-wrap: nowrap; }
 .product-heading a { color: var(--ink); text-decoration: none; }
 .product-heading a:hover { text-decoration: underline; }
-.details { font-size: .88rem; padding-block: .45rem; }
 .links { gap: .35rem .65rem; margin-block: .8rem 1rem; }
 .links > * {
   display: inline-flex; align-items: center; min-height: 2.2rem; color: var(--accent);
@@ -68,7 +65,7 @@ time, .value { font-variant-numeric: tabular-nums; }
 .detail-band > h2 { margin-block-end: .6rem; }
 .field { min-width: 0; border-block-start: 1px solid var(--line); padding-block-start: .65rem; }
 .field h3 { min-height: 1.95rem; padding-block: .3rem; }
-.card > .field, .detail-band > .pair + .field { margin-block-start: .85rem; }
+.card > .field, .detail-band > :is(.pair,.single-status) + .field { margin-block-start: .85rem; }
 .empty { margin-block: .15rem .2rem; }
 .with-help { position: relative; }
 .field > .help { inset-block-start: .63rem; }
@@ -163,7 +160,6 @@ time, .value { font-variant-numeric: tabular-nums; }
 .social-link:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
 .social-link svg { inline-size: 1.25rem; block-size: 1.25rem; }
 footer { gap: .35rem 1rem; padding-block: .8rem 1.25rem; border-block-start: 1px solid var(--line); color: var(--muted); font-size: .84rem; }
-footer span { margin-inline-end: auto; }
 @media (max-width: 55rem) {
   .grid { grid-template-columns: 1fr; }
 }
@@ -206,10 +202,16 @@ footer span { margin-inline-end: auto; }
 #games { scroll-margin-top: 1rem; }
 .game-list-heading { display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:.4rem; }
 
-.cloud-nav { margin-inline-start:auto; }
 .cloud-links { margin-block:.65rem; }
-.cloud-events { margin:.4rem 0; padding-inline-start:1.2rem; overflow-wrap:anywhere; }
 
 .domain-panel { margin-block-start:1rem; }
 .domain-panel h2 img { vertical-align:baseline; }
 .domain-panel .check-actions { margin-block-start:.75rem; }
+
+.portal-brand { display:grid; place-items:center; inline-size:2.35rem; min-block-size:2.4rem; border-radius:.4rem; flex:none; }
+.portal-brand img { display:block; }
+.primary-nav { display:flex; gap:.4rem; align-items:center; }
+.primary-nav a { display:grid; place-items:center; min-block-size:2.5rem; padding-inline:.7rem; border-radius:.38rem; color:var(--muted); text-decoration:none; font-weight:650; }
+.primary-nav a:hover { background:var(--note); color:var(--ink); }
+.primary-nav a[aria-current] { background:var(--accent-soft); color:var(--accent); }
+.visually-hidden { position:absolute; inline-size:1px; block-size:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
