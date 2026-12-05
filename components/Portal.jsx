@@ -21,7 +21,7 @@ function NewTabLink(props) {
 
 const brandIcons = {
   Cloudflare: "cloudflare", GitHub: "github", "Google Analytics 4": "googleanalytics",
-  "Google Cloud": "googlecloud", "Google Drive": "googledrive", "Search Console": "googlesearchconsole",
+  "Waitin・menute 共通の OAuth 設定": "googlecloud", "Google Drive": "googledrive", "Search Console": "googlesearchconsole",
   Neon: "neon", Resend: "resend", Sentry: "sentry", Stripe: "stripe", Vercel: "vercel",
 };
 
@@ -532,14 +532,14 @@ function AnalyticsLinks({ id, resources, initial, observations, onMetrics }) {
   return <Panel title="分析" help={connected ? "公開サイトの集計です。店舗の稼働指標とは別に扱います。" : undefined}>
     <ul className="resource-list">
       {resources.map(r => {
-        const service = r.label === "Google Analytics 4" ? "ga4" : "searchConsole";
-        const latest = analytics.results[service];
-        const label = !analytics.configured[service] ? analyticsStates.notConfigured
-          : analyticsStates[latest?.state] ?? "未取得";
+        const service = r.label === "Google Analytics 4" ? "ga4"
+          : r.label === "Search Console" ? "searchConsole" : null;
+        const label = service && connected ? (!analytics.configured[service] ? analyticsStates.notConfigured
+          : analyticsStates[analytics.results[service]?.state] ?? "未取得") : null;
         return <li key={r.label} className="resource">
           <div className="resource-row">
             <BrandLink href={r.url} label={r.label} />
-            {connected && <span className="resource-type">{label}</span>}
+            {label && <span className="resource-type">{label}</span>}
           </div>
         </li>;
       })}
@@ -620,12 +620,13 @@ export function ProductCard({ product, detail = false, showLaunch = false, local
     decision: "記入例 見送った案と再検討の条件",
   };
   const href = "/products/" + id;
-  const statusPanels = <div className={product.reachability ? "pair" : "single-status"}>
+  const showMetrics = detail || metric.kpis.length > 0 || operationsMetrics.length > 0;
+  const statusPanels = (showMetrics || product.reachability) && <div className={showMetrics && product.reachability ? "pair" : "single-status"}>
     {product.reachability && <Reachability product={id} initialHealth={health} detail={detail} targetLabel={product.reachability.label} />}
-    <Observations title="主要指標" group={{items: operationsMetrics, kpis: metric.kpis}} help={guides.metric} detail={detail} compact={!detail}
-      action={detail ? <MetricEntry product={id} kpis={metric.kpis || []} onSaved={setEditedMetric} /> : undefined} />
+    {showMetrics && <Observations title="主要指標" group={{items: operationsMetrics, kpis: metric.kpis}} help={guides.metric} detail={detail} compact={!detail}
+      action={detail ? <MetricEntry product={id} kpis={metric.kpis || []} onSaved={setEditedMetric} /> : undefined} />}
   </div>;
-  const checkPanel = <Notes title="確認事項" notes={detail ? checks : checks.slice(0, 2)} help={guides.check}>
+  const checkPanel = (detail || checks.length > 0) && <Notes title="確認事項" notes={detail ? checks : checks.slice(0, 2)} help={guides.check}>
     {noteEntry("check", "確認事項")}
     {!detail && checks.length > 2 && <a className="more" href={href}>確認事項をすべて見る（{checks.length}件）</a>}
   </Notes>;

@@ -51,6 +51,9 @@ try {
   const cloud = await (await read("/cloud")).text();
   assert.match(cloud, /Google Cloud（GCP）/);
   assert.match(cloud, /AWS コンソール/);
+  assert.doesNotMatch(cloud, /menute プロジェクト|project=menute|共通の OAuth 設定/);
+  assert.match(cloud, /Google Cloud（GCP）/);
+  assert.match(cloud, /Cloudflare ドメイン/);
   assert.match(cloud, /<a href="\/"[^>]*>プロダクト<\/a>/);
   assert.match(cloud, /href="\/cloud" aria-current="page"/);
   assert.match(home, /href="\/" aria-current="page"/);
@@ -66,6 +69,20 @@ try {
   assert.match(home, /href="\/products\/waitin"/);
   assert.match(home, /href="\/products\/menute"/);
   assert.match(home, /未取得/);
+  const cards = [...home.split('<script id="__NEXT_DATA__"',1)[0].matchAll(/<article class="card">([\s\S]*?)<\/article>/g)].map(m=>m[1]);
+  assert.equal(cards.length,6);
+  assert.ok(cards.every(card=>!/確認事項|未登録/.test(card)));
+  for (const card of cards) {
+    if (/href="\/products\/(waitin|menute)"/.test(card)) {
+      assert.match(card,/主要指標/);
+      assert.match(card,/登録店舗数/);
+      assert.match(card,/課金店舗数/);
+      assert.match(card,/未取得/);
+    } else {
+      assert.doesNotMatch(card,/主要指標/);
+    }
+  }
+
   assert.equal((home.match(/class="overview-local"/g) ?? []).length, 6);
   assert.equal((home.match(/>local 確認中<\/span>/g) ?? []).length, 4);
   assert.doesNotMatch(home, /起動済み|>起動管理<\/button>/);
@@ -133,6 +150,11 @@ try {
       "https://console.cloud.google.com/apis/credentials?project=menute",
     ];
     for (const link of verifiedLinks) assert.ok(page.includes(link), link);
+    const oauthUrl = "https://console.cloud.google.com/apis/credentials?project=menute";
+    const oauth = context.products.find(product=>product.id===id).resources.filter(resource=>resource.url===oauthUrl);
+    assert.deepEqual(oauth.map(({group,label})=>[group,label]),[["分析","Waitin・menute 共通の OAuth 設定"]]);
+    assert.match(page,/Waitin・menute 共通の OAuth 設定<\/a><\/div>/);
+
     assert.doesNotMatch(page, /<span class="resource-type">(?:共通入口[^<]*|製品別)<\/span>/);
     const branded = ["cloudflare","github","googleanalytics","googlecloud","googledrive",
       "googlesearchconsole","neon","resend","sentry","stripe","vercel"];
@@ -227,6 +249,13 @@ try {
   const updatedHome = (await (await read("/")).text()).split('<script id="__NEXT_DATA__"', 1)[0];
   assert.match(updatedHome, /週次店舗数/);
   assert.match(updatedHome, /検証台帳/);
+  assert.match(updatedHome, /未回答を確認/);
+  assert.equal((await fetch(url+"/api/records/rowdeck",{
+    method:"POST",headers:{origin:url,"content-type":"application/json"},
+    body:JSON.stringify({...manual,label:"テスト端末数",unit:"台",definition:"検証に使用した端末数"})
+  })).status,200);
+  const afterAdding = (await (await read("/")).text()).split('<script id="__NEXT_DATA__"',1)[0];
+  assert.match(afterAdding,/テスト端末数/);
   assert.doesNotMatch(updatedHome, /利用が1件以上の店舗数|4月20日〜26日/);
   const metricDetail = await (await read("/products/waitin")).text();
   assert.match(metricDetail, /利用が1件以上の店舗数/);
