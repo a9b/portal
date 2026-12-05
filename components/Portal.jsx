@@ -44,6 +44,7 @@ export function Layout({ title, children }) {
       <div className="bar">
         <a className="brand" href="/">9ualia</a>
         <span>運営ポータル</span>
+        <a className="cloud-nav" href="/cloud">クラウド</a>
       </div>
     </header>
     <main id="main">{children}</main>

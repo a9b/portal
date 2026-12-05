@@ -205,3 +205,7 @@ footer span { margin-inline-end: auto; }
 .game-row strong { overflow-wrap: anywhere; }
 #games { scroll-margin-top: 1rem; }
 .game-list-heading { display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:.4rem; }
+
+.cloud-nav { margin-inline-start:auto; }
+.cloud-links { margin-block:.65rem; }
+.cloud-events { margin:.4rem 0; padding-inline-start:1.2rem; overflow-wrap:anywhere; }

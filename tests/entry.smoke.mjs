@@ -47,6 +47,12 @@ try {
     return response;
   };
   const home = await (await read("/")).text();
+  assert.match(home, /href="\/cloud"/);
+  const cloud = await (await read("/cloud")).text();
+  assert.match(cloud, /Google Cloud（GCP）/);
+  assert.match(cloud, /AWS コンソール/);
+  assert.equal((await fetch(url + "/api/cloud-health/gcp")).status,405);
+  assert.equal((await fetch(url + "/api/cloud-health/gcp",{method:"POST"})).status,403);
   assert.doesNotMatch(home, /<span class="local">ローカル<\/span>|表示時刻/);
   const rows = [...home.matchAll(/<div class="overview-actions">([\s\S]*?)<dialog/g)];
   assert.equal(rows.length, 6);
