@@ -174,3 +174,12 @@ test("手動履歴は旧版の最新結果を引き継ぎ、製品別に最新30
   assert.equal(view.products[0].health.history[0].observedAt, view.products[0].health.items[0].observedAt);
   assert.deepEqual(view.products[1].health.history, []);
 });
+
+test("店舗KPIの未取得と実測ゼロは区別する", () => {
+  assert.equal(get().metric.kpis[1].label, "課金店舗数");
+  assert.equal(get().metric.kpis[1].availability, "missing");
+  importProduct({product:"waitin", observations:[{...metric, key:"paying_stores", label:"課金店舗数"}]}, now);
+  assert.equal(get().metric.kpis[1].availability, "observed");
+  assert.equal(get().metric.items[0].value, 0);
+  assert.deepEqual(snapshot(now).products[1].metric.kpis.map(k=>k.availability), ["missing","missing"]);
+});

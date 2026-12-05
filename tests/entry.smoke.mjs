@@ -68,6 +68,21 @@ try {
       "https://analytics.google.com/",
       "/icons/" + id + ".png",
     ]) assert.ok(page.includes(expected), expected);
+    const verifiedLinks = id === "waitin" ? [
+      "https://preview.waitin.app/admin",
+      "https://console.neon.tech/app/projects/dawn-waterfall-90558244",
+      "https://dashboard.stripe.com/acct_1TdqO7LkvYdpele4/dashboard",
+      "https://resend.com/domains/48e41635-4d9d-4678-be47-431d3daa587a",
+      "https://9ualia.sentry.io/settings/projects/waitin/",
+    ] : [
+      "https://console.neon.tech/app/projects/dry-sun-97273945",
+      "https://vercel.com/9ualias-projects/menute",
+      "https://dashboard.stripe.com/acct_1UfecMIvn4BBMIzV/dashboard",
+      "https://9ualia.sentry.io/settings/projects/menute/",
+      "/menute.app/dns/records",
+      "https://console.cloud.google.com/apis/credentials?project=menute",
+    ];
+    for (const link of verifiedLinks) assert.ok(page.includes(link), link);
     const socialAccounts = [
       ["Instagram", "https://www.instagram.com/" + id + ".app" + (id === "menute" ? "/" : "")],
       ["X", "https://x.com/" + id + "_app"],
@@ -100,7 +115,7 @@ try {
   const waitinDirectory = await (await read("/products/waitin")).text();
   assert.match(waitinDirectory, /resource_id=sc-domain%3Awaitin.app/);
   assert.match(waitinDirectory, /a400017616p544147674/);
-  assert.match(await (await read("/products/menute")).text(), /#\/p567287417\/reports\/reportinghub/);
+  assert.match(await (await read("/products/menute")).text(), /#\/a418540730p567287417\/reports\/reportinghub/);
   assert.match(waitinDirectory, /今すぐ到達確認/);
   assert.match(waitinDirectory, /<button type="button" aria-label="主要指標の補足" aria-describedby="[^"]+"/);
   assert.match(waitinDirectory, /role="tooltip" hidden=""/);

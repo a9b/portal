@@ -60,3 +60,5 @@ Waitin と menute の主要指標は「登録店舗数」「課金店舗数」�
 
 指標の手動取り込みでは definition（定義）と period（対象期間）を任意の文字列で指定できる。旧データに項目がない場合は未登録と表示する。
 リンク・アイコンの根拠は各製品の Git origin、public/favicon-48x48.png、Waitin の docs/operations/domain-setup.md・deployment.md・preview-access.md・Vercel 運用資料、menute の docs/operations/setup.md・stripe.md・deployment.md。SNS はオーナー指定のプロダクト別アカウントを使用し、詳細画面のアイコンから別タブで開く。
+
+管理リンクの根拠は、Vercel の製品設定、Neon のプロジェクトと実画面、Stripe の本番アカウント（Waitin はコンソール、menute は製品の運用資料）、Resend のドメイン一覧、Sentry のプロジェクト一覧、menute の Cloudflare ゾーン設定および Google Cloud 認証設定。Waitin の Preview 管理は `https://preview.waitin.app/admin` を使用する。
