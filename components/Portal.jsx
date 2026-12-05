@@ -91,9 +91,9 @@ function Status({ children, tone = "neutral" }) {
   return <span className={"status " + tone}>{children}</span>;
 }
 
-export function Links({ links, repository }) {
+export function Links({ links, repository, labels }) {
   return <nav className="links" aria-label="主要リンク">
-    {Object.entries({ production: "本番サイト", admin: "管理画面" }).map(([role, label]) =>
+    {Object.entries(labels).map(([role, label]) =>
       links[role] ? <NewTabLink key={role} href={links[role]}>{label}</NewTabLink>
         : <span key={role}>{label} <small>未設定</small></span>
     )}
@@ -213,7 +213,7 @@ function MetricEntry({ product, kpis, onSaved }) {
       <label>単位（任意）<input name="unit" maxLength={40} /></label>
     </div>
     <label>対象期間<input name="period" maxLength={500} required placeholder="例 12月5日 15:53時点" /></label>
-    <label>定義<input name="definition" maxLength={500} required={!fixed} placeholder={fixed ? "登録済みの定義を使用" : "例 有効な店舗の数"} /></label>
+    <label>定義<input name="definition" maxLength={500} required={!fixed} placeholder={fixed ? "登録済みの定義を使用" : undefined} /></label>
     <label>出典<input name="source" maxLength={500} required /></label>
     <div className="record-pair">
       <label>取得日時（空欄は現在）<input name="observedAt" type="datetime-local" /></label>
@@ -253,7 +253,7 @@ function ReachabilityHistory({ entries }) {
   </>;
 }
 
-function Reachability({ product, initialHealth, detail }) {
+function Reachability({ product, initialHealth, detail, targetLabel }) {
   const [health, setHealth] = useState(initialHealth);
   const [pending, setPending] = useState(false);
   const [status, setStatus] = useState("");
@@ -272,11 +272,11 @@ function Reachability({ product, initialHealth, detail }) {
     }
   }
   return <Observations title="死活観測" group={health} compact={!detail}
-    help={detail ? "管理画面や業務機能の正常性を確認する機能ではありません。" : "対象は公開トップのみ"}
+    help={targetLabel ? targetLabel + "のみ" : detail ? "管理画面や業務機能の正常性を確認する機能ではありません。" : "対象は公開トップのみ"}
     action={<div className="check-actions">
-      <button type="button" className="check-button" onClick={check} disabled={pending}>{detail ? "今すぐ到達確認" : "公開トップを確認"}</button>
+      <button type="button" className="check-button" onClick={check} disabled={pending}>{targetLabel ? targetLabel + "を確認" : detail ? "今すぐ到達確認" : "公開トップを確認"}</button>
       {detail && health.history?.length > 0 && <ReachabilityHistory entries={health.history} />}
-      {detail && <span className="meta">手動確認・公開トップのみ</span>}
+      {detail && <span className="meta">手動確認・{targetLabel || "公開トップ"}のみ</span>}
       <span className="meta" role="status">{status}</span>
     </div>}
   />;
@@ -294,6 +294,7 @@ function SocialIcon({ label }) {
 }
 
 function SocialLinks({ name, resources }) {
+  if (!resources.some(r => r.group === "SNS" && r.url)) return null;
   return <Panel title="SNS">
     <ul className="social-links">
       {resources.filter(r => r.group === "SNS" && r.url).map(r => {
@@ -319,8 +320,8 @@ function LocalHelp({ local }) {
   return <Help label="ローカル開発">
     <span className="local-tooltip-line">作業フォルダ {local.directory}</span>
     <span className="local-tooltip-line">{local.runtime}</span>
-    <span className="local-tooltip-line">初回 {local.installCommand}</span>
-    <span className="local-tooltip-line">{local.preparation}</span>
+    {local.installCommand && <span className="local-tooltip-line">初回 {local.installCommand}</span>}
+    {local.preparation && <span className="local-tooltip-line">{local.preparation}</span>}
     <span className="local-tooltip-line">手順 {local.setupGuide}</span>
     <span className="local-tooltip-line">手動起動 {local.devCommand}　停止 Ctrl+C</span>
   </Help>;
@@ -328,16 +329,47 @@ function LocalHelp({ local }) {
 
 const workingStates = new Set(["starting", "stopping", "slow"]);
 const localProblems = {
-  dependencies: "製品フォルダで npm install を実行してから再試行してください。",
+  dependencies: "製品フォルダで依存関係を準備してから再試行してください。",
   missing: "指定の作業フォルダがこの Mac に見つかりません。",
-  mixed: "ポート3000で複数のアプリが動作しています。",
+  mixed: "同じポートで複数のアプリが動作しています。",
   busy: "候補ポートがすべて使用中です。既存のプロセスは停止しません。",
   failed: "開発サーバーが終了しました。原因を確認するにはターミナルで手動起動してください。",
   unhealthy: "ページの表示に失敗しました。開発サーバーを確認してから再試行してください。",
   slow: "起動を待っています",
 };
 
-function LocalDevelopment({ id, name, local, showOnLoad, compact = false, overviewState, onStatus }) {
+function ManualDevelopment({name, local, compact, showOnLoad}) {
+  const dialog = useRef(null);
+  const button = useRef(null);
+  const titleId = useId();
+  useEffect(() => {
+    if (showOnLoad && !dialog.current?.open) dialog.current?.showModal();
+  }, [showOnLoad]);
+  return <section className={compact ? "overview-local" : "detail-band local-development with-help"} aria-label={name + "のローカル開発"}>
+    {!compact && <><h2>ローカル開発</h2><LocalHelp local={local} /></>}
+    <div className="local-actions">
+      <button className="check-button" type="button" ref={button} aria-haspopup="dialog"
+        onClick={() => dialog.current.showModal()}>{local.label}</button>
+    </div>
+    <dialog className="launch-dialog" ref={dialog} aria-labelledby={titleId} onClose={() => button.current?.focus()}>
+      <div className="dialog-heading">
+        <h2 id={titleId}>{local.label}</h2>
+        <button type="button" className="check-button secondary-button" onClick={() => dialog.current.close()}>閉じる</button>
+      </div>
+      <p>{local.preparation}</p>
+      <p><code>{local.directory}</code></p>
+      <p><code>{local.devCommand}</code></p>
+      <p className="meta">{local.setupGuide}</p>
+      {local.extra && <p className="meta">{local.extra}</p>}
+    </dialog>
+  </section>;
+}
+
+function LocalDevelopment(props) {
+  return props.local.mode === "manual" ? <ManualDevelopment {...props} /> : <WebDevelopment {...props} />;
+}
+
+function WebDevelopment({ id, name, local, showOnLoad, compact = false, overviewState, onStatus }) {
   const [current, setCurrent] = useState({state: "checking"});
   const [pending, setPending] = useState(false);
   const sequence = useRef(0);
@@ -488,7 +520,9 @@ function AnalyticsLinks({ id, resources, initial, observations, onMetrics }) {
     } catch { setMessage("取得失敗"); }
     finally { setBusy(false); }
   }
-  return <Panel title="分析" help="公開サイトの集計です。店舗の稼働指標とは別に扱います。">
+  if (!resources.length) return null;
+  const connected = Object.values(analytics.configured).some(Boolean);
+  return <Panel title="分析" help={connected ? "公開サイトの集計です。店舗の稼働指標とは別に扱います。" : undefined}>
     <ul className="resource-list">
       {resources.map(r => {
         const service = r.label === "Google Analytics 4" ? "ga4" : "searchConsole";
@@ -498,16 +532,16 @@ function AnalyticsLinks({ id, resources, initial, observations, onMetrics }) {
         return <li key={r.label} className="resource">
           <div className="resource-row">
             <BrandLink href={r.url} label={r.label} />
-            <span className="resource-type">{label}</span>
+            {connected && <span className="resource-type">{label}</span>}
           </div>
         </li>;
       })}
     </ul>
     {observations.length > 0 && <ObservationItems items={observations} />}
-    <div className="check-actions">
+    {connected && <div className="check-actions">
       <button type="button" className="check-button" onClick={update} disabled={busy}>分析を取得</button>
       <span className="meta" role="status">{message}</span>
-    </div>
+    </div>}
   </Panel>;
 }
 
@@ -549,13 +583,13 @@ export function ProductCard({ product, detail = false, showLaunch = false, local
   const checks = notes.filter(n => n.kind === "check");
   const guides = {
     check: "記入例 承認担当と回答期限",
-    metric: "集計時点の店舗数",
+    metric: metric.kpis.length ? "集計時点の店舗数" : "対象期間と出典を記録",
     update: "記入例 リリースや障害の影響",
     decision: "記入例 見送った案と再検討の条件",
   };
   const href = "/products/" + id;
   const statusPanels = <div className="pair">
-    <Reachability product={id} initialHealth={health} detail={detail} />
+    {product.reachability && <Reachability product={id} initialHealth={health} detail={detail} targetLabel={product.reachability.label} />}
     <Observations title="主要指標" group={{items: operationsMetrics, kpis: metric.kpis}} help={guides.metric} detail={detail} compact={!detail}
       action={detail ? <MetricEntry product={id} kpis={metric.kpis || []} onSaved={setEditedMetric} /> : undefined} />
   </div>;
@@ -564,7 +598,7 @@ export function ProductCard({ product, detail = false, showLaunch = false, local
     {!detail && checks.length > 2 && <a className="more" href={href}>確認事項をすべて見る（{checks.length}件）</a>}
   </Notes>;
   if (detail) return <>
-    <Links links={links} repository={product.repository} />
+    <Links links={links} repository={product.repository} labels={product.linkLabels} />
     <section className="detail-band" aria-labelledby="ops-title">
       <h2 id="ops-title">運用状況</h2>
       {statusPanels}
@@ -589,7 +623,7 @@ export function ProductCard({ product, detail = false, showLaunch = false, local
       <a className="details" href={href} aria-label={name + "の詳細"}>詳細</a>
     </div>
     <div className="overview-actions">
-      <Links links={links} repository={product.repository} />
+      <Links links={links} repository={product.repository} labels={product.linkLabels} />
       <LocalDevelopment id={id} name={name} local={product.local} compact overviewState={localState} onStatus={onLocalStatus} />
     </div>
     {statusPanels}

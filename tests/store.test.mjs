@@ -34,10 +34,10 @@ test("初回は確認済みのリンクを表示し、観測値は未取得と�
   const view = snapshot(now);
   assert.deepEqual(
     view.products.map((p) => p.name),
-    ["Waitin", "menute"],
+    ["Waitin", "menute", "Bowl Brawl", "Rowdeck", "クオリア公式サイト", "Pokoge"],
   );
   for (const p of view.products) {
-    assert.equal(p.links.production, "https://" + p.id + ".app/");
+    assert.ok(p.links.production.startsWith("https://"));
     assert.ok(p.links.admin.startsWith("https://"));
     assert.deepEqual(p.health, { availability: "missing", items: [], history: [] });
     assert.equal(p.metric.availability, "missing");
@@ -137,7 +137,7 @@ test("手動観測は選択した製品だけに保存し、既存メモと観�
 
 
 test("製品の起動候補ポートは他製品と重複しない", () => {
-  const ports = snapshot(now).products.flatMap(product => [
+  const ports = snapshot(now).products.filter(product => product.local.mode !== "manual").flatMap(product => [
     product.local.launchPort, ...product.local.fallbackPorts,
   ]);
   assert.equal(new Set(ports).size, ports.length);

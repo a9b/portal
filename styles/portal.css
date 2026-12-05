@@ -196,3 +196,5 @@ footer span { margin-inline-end: auto; }
 .history-list li { padding-block: .25rem; border-block-end: 1px solid var(--line); }
 .history-list li:last-child { border: 0; }
 .history-list p { overflow-wrap: anywhere; }
+
+.launch-dialog code { overflow-wrap: anywhere; }

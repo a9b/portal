@@ -49,20 +49,41 @@ try {
   const home = await (await read("/")).text();
   assert.doesNotMatch(home, /<span class="local">ローカル<\/span>|表示時刻/);
   const rows = [...home.matchAll(/<div class="overview-actions">([\s\S]*?)<dialog/g)];
-  assert.equal(rows.length, 2);
+  assert.equal(rows.length, 6);
   for (const [, row] of rows) assert.match(row, /主要リンク[\s\S]*overview-local/);
   assert.match(home, /href="\/products\/waitin"/);
   assert.match(home, /href="\/products\/menute"/);
   assert.match(home, /未取得/);
-  assert.equal((home.match(/class="overview-local"/g) ?? []).length, 2);
-  assert.equal((home.match(/>local 確認中<\/span>/g) ?? []).length, 2);
+  assert.equal((home.match(/class="overview-local"/g) ?? []).length, 6);
+  assert.equal((home.match(/>local 確認中<\/span>/g) ?? []).length, 4);
   assert.doesNotMatch(home, /起動済み|>起動管理<\/button>/);
   assert.equal((await fetch(url + "/api/local-dev", {method: "POST"})).status, 405);
   const summary = await (await read("/api/local-dev")).json();
-  assert.deepEqual(Object.keys(summary).sort(), ["menute", "waitin"]);
+  assert.deepEqual(Object.keys(summary).sort(), ["9ualia-website", "menute", "pokoge", "roblox-tamaire", "rowdeck", "waitin"]);
   assert.ok(home.includes("https://github.com/a9b/portal"));
   assert.ok(home.includes("https://waitin.app/"));
   assert.ok(home.includes("https://menute.app/admin"));
+  const context = await (await read("/api/context")).json();
+  for (const [id, label, mode] of [
+    ["roblox-tamaire", "Studio 手順", "manual"], ["rowdeck", "Android 手順", "manual"],
+    ["9ualia-website", "Netlify", "gatsby"], ["pokoge", "開発者コンソール", "pokoge-preview"],
+  ]) {
+    const html = await (await read("/products/" + id)).text();
+    assert.ok(html.includes(label));
+    const product = context.products.find(product => product.id === id);
+    assert.equal(product.local.mode, mode);
+    assert.equal(product.metric.kpis.length, 0);
+    assert.equal(product.analytics.configured.ga4, false);
+    await read(product.icon);
+    if (mode === "manual") {
+      assert.equal(summary[id], "manual");
+      const manual = await fetch(url + "/api/local-dev/" + id, {method:"POST", headers:{origin:url}});
+      assert.deepEqual(await manual.json(), {state:"manual"});
+    }
+  }
+  assert.doesNotMatch(await (await read("/products/roblox-tamaire")).text(), /今すぐ到達確認/);
+  assert.match(await (await read("/products/rowdeck")).text(), /サポートページを確認/);
+  assert.match(await (await read("/products/pokoge")).text(), /公開ゲームのページを確認/);
   for (const id of ["waitin", "menute"]) {
     const page = await (await read("/products/" + id)).text();
     for (const expected of [
@@ -198,7 +219,7 @@ try {
   });
   const details = await (await read("/products/waitin")).text();
   const view = await (await read("/api/context")).json();
-  for (const product of view.products) {
+  for (const product of view.products.filter(p => ["waitin", "menute"].includes(p.id))) {
     assert.equal(product.local.directory, "~/Dropbox/9ualia/" + product.id);
     assert.equal(product.local.devCommand, "npm run dev");
   }
