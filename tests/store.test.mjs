@@ -37,7 +37,8 @@ test("初回は確認済みのリンクを表示し、観測値は未取得と�
     ["Waitin", "menute", "Bowl Brawl", "Rowdeck", "クオリア公式サイト", "Pokoge"],
   );
   for (const p of view.products) {
-    assert.ok(p.links.production.startsWith("https://"));
+    if (p.id === "pokoge") assert.equal(p.links.production, "/products/pokoge#games");
+    else assert.ok(p.links.production.startsWith("https://"));
     assert.ok(p.links.admin.startsWith("https://"));
     assert.deepEqual(p.health, { availability: "missing", items: [], history: [] });
     assert.equal(p.metric.availability, "missing");

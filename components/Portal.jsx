@@ -94,7 +94,9 @@ function Status({ children, tone = "neutral" }) {
 export function Links({ links, repository, labels }) {
   return <nav className="links" aria-label="主要リンク">
     {Object.entries(labels).map(([role, label]) =>
-      links[role] ? <NewTabLink key={role} href={links[role]}>{label}</NewTabLink>
+      links[role] ? (links[role].startsWith("/")
+        ? <a key={role} href={links[role]}>{label}</a>
+        : <NewTabLink key={role} href={links[role]}>{label}</NewTabLink>)
         : <span key={role}>{label} <small>未設定</small></span>
     )}
     <BrandLink label="GitHub" href={repository} aria-label="製品の GitHub" />
@@ -457,7 +459,7 @@ function WebDevelopment({ id, name, local, showOnLoad, compact = false, overview
     ? "ページ表示エラー（HTTP " + current.httpStatus + "）"
     : localProblems[state] ?? (ready || state === "idle" ? "" : localLabels[state] || "確認中");
   return <section className={compact ? "overview-local" : "detail-band local-development with-help"}
-    aria-label={compact ? name + "のローカル開発" : undefined} aria-labelledby={compact ? undefined : regionId}>
+    aria-label={compact ? name + "のローカル開発" : undefined} aria-labelledby={compact ? undefined : regionId} id={!compact && id === "pokoge" ? "pokoge-local" : undefined}>
     {!compact && <><h2 id={regionId}>ローカル開発</h2><LocalHelp local={local} /></>}
     <div className="local-actions">
       {display.state === "ready"
@@ -569,6 +571,31 @@ function Directory({ id, name, resources, analytics, observations, onMetrics }) 
   </section>;
 }
 
+function GameDirectory({ games }) {
+  const published = games.items.filter(game => game.publicUrl).length;
+  return <section className="detail-band" id="games" aria-labelledby="games-title">
+    <div className="game-list-heading"><h2 id="games-title">ゲーム一覧 <small>{games.items.length}本</small></h2>
+      {games.localAvailable && <a href="#pokoge-local">ローカル試遊</a>}</div>
+    <p className="meta">配信中 {published}本 {games.localAvailable
+      ? "・公開未確認 " + (games.items.length - published) + "本"
+      : "・ローカル台帳を取得できません"}</p>
+    <p className="meta">配信確認 <Time at={games.source.publishedObservedAt} short /> · {games.source.published}</p>
+    <ul className="game-list">
+      {games.items.map(game => <li key={game.id} className="game-row" data-game-id={game.id}>
+        <div className="game-name">
+          <strong>{game.title}</strong>
+          <span className="meta">{game.publishedVersion ? "公開版 " + game.publishedVersion : "公開未確認"}</span>
+        </div>
+        <div className="game-links">
+          {game.publicUrl && <NewTabLink href={game.publicUrl} aria-label={game.title + "の公開ページ"}>公開ページ</NewTabLink>}
+          {game.adminUrl && <NewTabLink href={game.adminUrl} aria-label={game.title + "の管理画面"}>管理画面</NewTabLink>}
+          {!game.publicUrl && game.localVersion && <a href="#pokoge-local">ローカル試遊</a>}
+        </div>
+      </li>)}
+    </ul>
+  </section>;
+}
+
 export function ProductCard({ product, detail = false, showLaunch = false, localState, onLocalStatus }) {
   const { id, name, links, health } = product;
   const [editedMetric, setEditedMetric] = useState(null);
@@ -599,6 +626,7 @@ export function ProductCard({ product, detail = false, showLaunch = false, local
   </Notes>;
   if (detail) return <>
     <Links links={links} repository={product.repository} labels={product.linkLabels} />
+    {product.games && <GameDirectory games={product.games} />}
     <section className="detail-band" aria-labelledby="ops-title">
       <h2 id="ops-title">運用状況</h2>
       {statusPanels}

@@ -66,7 +66,7 @@ try {
   const context = await (await read("/api/context")).json();
   for (const [id, label, mode] of [
     ["roblox-tamaire", "Studio 手順", "manual"], ["rowdeck", "Android 手順", "manual"],
-    ["9ualia-website", "Netlify", "gatsby"], ["pokoge", "開発者コンソール", "pokoge-preview"],
+    ["9ualia-website", "Netlify", "gatsby"], ["pokoge", "マイゲーム", "pokoge-preview"],
   ]) {
     const html = await (await read("/products/" + id)).text();
     assert.ok(html.includes(label));
@@ -83,7 +83,15 @@ try {
   }
   assert.doesNotMatch(await (await read("/products/roblox-tamaire")).text(), /今すぐ到達確認/);
   assert.match(await (await read("/products/rowdeck")).text(), /サポートページを確認/);
-  assert.match(await (await read("/products/pokoge")).text(), /公開ゲームのページを確認/);
+  const pokogePage = await (await read("/products/pokoge")).text();
+  assert.match(pokogePage, /宅配ボックス番の公開ページを確認/);
+  assert.match(pokogePage, /id="games"/);
+  assert.match(pokogePage, /href="https:\/\/pokoge.com\/pdp\/console\?p=games"/);
+  const games = context.products.find(product=>product.id==="pokoge").games;
+  assert.equal(games.items.filter(game=>game.publicUrl).length, 25);
+  for(const game of games.items) assert.ok(pokogePage.includes('data-game-id="'+game.id+'"'));
+  assert.match(await (await read("/products/rowdeck")).text(), /Play Console にログイン/);
+  assert.match(await (await read("/products/9ualia-website")).text(), /forms\?tab=notifications/);
   for (const id of ["waitin", "menute"]) {
     const page = await (await read("/products/" + id)).text();
     for (const expected of [
