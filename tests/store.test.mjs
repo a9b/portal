@@ -40,7 +40,8 @@ test("初回は確認済みのリンクを表示し、観測値は未取得と�
     assert.equal(p.links.production, "https://" + p.id + ".app/");
     assert.ok(p.links.admin.startsWith("https://"));
     assert.deepEqual(p.health, { availability: "missing", items: [], history: [] });
-    assert.deepEqual(p.metric, { availability: "missing", items: [] });
+    assert.equal(p.metric.availability, "missing");
+    assert.deepEqual(p.metric.items, []);
     assert.equal(p.notes.length, 0);
   }
 });

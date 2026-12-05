@@ -1,4 +1,5 @@
 import { isLocal } from "../../../lib/access.mjs";
+import { businessKpis } from "../../../lib/business-kpis.mjs";
 import { catalog } from "../../../lib/catalog.mjs";
 import { createHash } from "node:crypto";
 import { appendNote, saveMetric, snapshot } from "../../../lib/store.mjs";
@@ -10,10 +11,13 @@ function metricInput(product, data, now) {
   const fields = ["kind", "label", "value", "unit", "period", "definition", "source", "observedAt", "freshForMinutes"];
   if (Object.keys(data).some(key => !fields.includes(key)) || typeof data.label !== "string" ||
       typeof data.period !== "string" || typeof data.definition !== "string") throw new Error("invalid metric");
-  const key = "manual-" + createHash("sha256").update(data.label.trim().normalize("NFC")).digest("hex");
+  const kpi = businessKpis(product).find(item => item.label === data.label.trim().normalize("NFC"));
+  if (kpi && (!Number.isSafeInteger(data.value) || data.value < 0)) throw new Error("invalid store count");
+  const key = kpi?.key ?? "manual-" + createHash("sha256").update(data.label.trim().normalize("NFC")).digest("hex");
   const {observations: [metric]} = validateImport({
     product, observations: [{
-      ...data, key, observedAt: data.observedAt ?? new Date(now).toISOString(),
+      ...data, ...(kpi ? {label: kpi.label, unit: kpi.unit, definition: kpi.definition} : {}),
+      key, observedAt: data.observedAt ?? new Date(now).toISOString(),
     }],
   }, now);
   return metric;

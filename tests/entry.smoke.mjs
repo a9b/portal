@@ -142,6 +142,10 @@ try {
     definition:"利用が1件以上の店舗数", period:"4月20日〜26日", freshForMinutes:10080};
   assert.equal((await write({...manual, value:null})).status, 400);
   assert.equal((await write({...manual, definition:" "})).status, 400);
+  assert.match(home, /登録店舗数/);
+  assert.match(home, /課金店舗数/);
+  const kpiInput = {...manual, label:"課金店舗数", value:-1};
+  assert.equal((await write(kpiInput)).status, 400);
   const writtenMetric = await write(manual);
   assert.equal(writtenMetric.status, 200);
   assert.equal((await writtenMetric.json()).items[0].value, 0);
@@ -153,6 +157,7 @@ try {
   assert.equal(fromApi.health.availability, "missing");
   assert.equal(fromApi.notes[0].text, note.text);
   assert.equal(fromApi.metric.items[0].value, 0);
+  assert.deepEqual(fromApi.metric.kpis.map(k=>[k.key,k.availability]), [["registered_stores","missing"],["paying_stores","missing"]]);
   execFileSync("npm", ["run", "import", "--", "examples/waitin.sample.json"], {
     env,
     stdio: "pipe",

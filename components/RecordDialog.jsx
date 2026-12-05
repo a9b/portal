@@ -1,6 +1,6 @@
 import { useId, useRef, useState } from "react";
 
-export default function RecordDialog({ title, buttonLabel, onSave, children }) {
+export default function RecordDialog({ title, buttonLabel, onOpen, onSave, children }) {
   const dialog = useRef(null);
   const trigger = useRef(null);
   const form = useRef(null);
@@ -29,6 +29,7 @@ export default function RecordDialog({ title, buttonLabel, onSave, children }) {
     <button type="button" className="check-button secondary-button record-button"
       aria-haspopup="dialog" ref={trigger} onClick={() => {
         form.current.reset();
+        onOpen?.();
         setError("");
         dialog.current.showModal();
         form.current.querySelector("[data-first]")?.focus();

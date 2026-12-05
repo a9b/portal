@@ -94,16 +94,23 @@ function Panel({ title, help, children, className = "" }) {
   </section>;
 }
 
-function Observations({ title, group, help, action }) {
+function Observations({ title, group, help, action, detail = false }) {
+  const pinned = (group.kpis || []).map(kpi =>
+    group.items.find(item => item.key === kpi.key) ?? {...kpi, missing: true});
+  const readings = [...pinned, ...group.items.filter(item => !pinned.some(kpi => kpi.key === item.key))];
   return <Panel title={title} help={help}>
-    {group.items.length === 0 ? <p className="empty">未取得</p> : <ObservationItems items={group.items} />}
+    {readings.length === 0 ? <p className="empty">未取得</p> : <ObservationItems items={readings} detail={detail} />}
     {action}
   </Panel>;
 }
 
-function ObservationItems({ items }) {
+function ObservationItems({ items, detail = false }) {
   return <ul className="readings">
       {items.map(o => {
+        if (o.missing) return <li className="reading-item" key={o.key}>
+          <div className="reading"><strong>{o.label}</strong><span className="empty">未取得</span></div>
+          {detail && <dl className="facts meta"><div><dt>定義</dt><dd>{o.definition}</dd></div></dl>}
+        </li>;
         const isHealth = o.kind === "health";
         const value = o.monitor ? (o.value === "up" ? "到達" : "到達確認失敗")
           : isHealth ? healthLabels[o.value] : o.value;
@@ -153,8 +160,11 @@ function NoteEntry({ product, kind, title, onSaved }) {
   </RecordDialog>;
 }
 
-function MetricEntry({ product, onSaved }) {
-  return <RecordDialog title="主要指標を記録" buttonLabel="指標を記録" onSave={async form => {
+function MetricEntry({ product, kpis, onSaved }) {
+  const suggestions = useId();
+  const [labelInput, setLabelInput] = useState("");
+  const fixed = kpis.some(kpi => kpi.label === labelInput.trim());
+  return <RecordDialog title="主要指標を記録" buttonLabel="指標を記録" onOpen={() => setLabelInput("")} onSave={async form => {
     const { label, value, unit, period, definition, source, observedAt, freshness } = form;
     onSaved(await saveRecord(product, {
       kind: "metric", label, value: value.trim() ? Number(value) : null,
@@ -163,13 +173,14 @@ function MetricEntry({ product, onSaved }) {
       ...(observedAt ? {observedAt: new Date(observedAt).toISOString()} : {}),
     }));
   }}>
-    <label>指標名<input name="label" maxLength={100} required data-first /></label>
+    <label>指標名<input name="label" list={suggestions} maxLength={100} required data-first onChange={event => setLabelInput(event.target.value)} /></label>
+    <datalist id={suggestions}>{kpis.map(kpi => <option key={kpi.key} value={kpi.label} />)}</datalist>
     <div className="record-pair">
       <label>値<input name="value" type="number" step="any" required /></label>
       <label>単位（任意）<input name="unit" maxLength={40} /></label>
     </div>
-    <label>対象期間<input name="period" maxLength={500} required placeholder="例 11月23日〜29日" /></label>
-    <label>定義<input name="definition" maxLength={500} required placeholder="例 期間中に1件以上受け付けた店舗数" /></label>
+    <label>対象期間<input name="period" maxLength={500} required placeholder="例 12月5日 15:53時点" /></label>
+    <label>定義<input name="definition" maxLength={500} required={!fixed} placeholder={fixed ? "登録済みの定義を使用" : "例 有効な店舗の数"} /></label>
     <label>出典<input name="source" maxLength={500} required /></label>
     <div className="record-pair">
       <label>取得日時（空欄は現在）<input name="observedAt" type="datetime-local" /></label>
@@ -507,17 +518,15 @@ export function ProductCard({ product, detail = false, showLaunch = false, local
   const checks = notes.filter(n => n.kind === "check");
   const guides = {
     check: "記入例 承認担当と回答期限",
-    metric: id === "waitin"
-      ? "指標の例 週次稼働店舗数"
-      : "指標の例 週次閲覧店舗数",
+    metric: "登録と課金の店舗数は集計時点の値です。",
     update: "記入例 リリースや障害の影響",
     decision: "記入例 見送った案と再検討の条件",
   };
   const href = "/products/" + id;
   const statusPanels = <div className="pair">
     <Reachability product={id} initialHealth={health} detail={detail} />
-    <Observations title="主要指標" group={{items: operationsMetrics}} help={guides.metric}
-      action={detail ? <MetricEntry product={id} onSaved={setEditedMetric} /> : undefined} />
+    <Observations title="主要指標" group={{items: operationsMetrics, kpis: metric.kpis}} help={guides.metric} detail={detail}
+      action={detail ? <MetricEntry product={id} kpis={metric.kpis || []} onSaved={setEditedMetric} /> : undefined} />
   </div>;
   const checkPanel = <Notes title="確認事項" notes={detail ? checks : checks.slice(0, 2)} help={guides.check}>
     {noteEntry("check", "確認事項")}
