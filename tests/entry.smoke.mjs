@@ -47,6 +47,10 @@ try {
     return response;
   };
   const home = await (await read("/")).text();
+  assert.doesNotMatch(home, /<span class="local">ローカル<\/span>|表示時刻/);
+  const rows = [...home.matchAll(/<div class="overview-actions">([\s\S]*?)<dialog/g)];
+  assert.equal(rows.length, 2);
+  for (const [, row] of rows) assert.match(row, /主要リンク[\s\S]*overview-local/);
   assert.match(home, /href="\/products\/waitin"/);
   assert.match(home, /href="\/products\/menute"/);
   assert.match(home, /未取得/);
@@ -174,7 +178,13 @@ try {
   assert.equal(writtenMetric.status, 200);
   assert.equal((await writtenMetric.json()).items[0].value, 0);
   assert.equal((await write({...manual, value:99, observedAt:"2026-04-01T00:00:00Z"})).status, 409);
-  assert.match(await (await read("/")).text(), /週次店舗数/);
+  const updatedHome = (await (await read("/")).text()).split('<script id="__NEXT_DATA__"', 1)[0];
+  assert.match(updatedHome, /週次店舗数/);
+  assert.match(updatedHome, /検証台帳/);
+  assert.doesNotMatch(updatedHome, /利用が1件以上の店舗数|4月20日〜26日/);
+  const metricDetail = await (await read("/products/waitin")).text();
+  assert.match(metricDetail, /利用が1件以上の店舗数/);
+  assert.match(metricDetail, /4月20日〜26日/);
   const api = await read("/api/context");
   assert.match(api.headers.get("cache-control"), /no-store/);
   const fromApi = (await api.json()).products[0];

@@ -6,10 +6,13 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 const displayTime = new Intl.DateTimeFormat("ja-JP", {
   timeZone: "Asia/Tokyo", dateStyle: "medium", timeStyle: "short",
 });
+const overviewTime = new Intl.DateTimeFormat("ja-JP", {
+  timeZone: "Asia/Tokyo", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit",
+});
 const healthLabels = { up: "正常", down: "停止", degraded: "一部障害", unknown: "不明" };
 
-export function Time({ at }) {
-  return <time dateTime={at} title={at}>{displayTime.format(new Date(at))} JST</time>;
+export function Time({ at, short = false }) {
+  return <time dateTime={at} title={at}>{(short ? overviewTime : displayTime).format(new Date(at))}{short ? "" : " JST"}</time>;
 }
 
 function NewTabLink(props) {
@@ -41,7 +44,6 @@ export function Layout({ title, children }) {
       <div className="bar">
         <a className="brand" href="/">9ualia</a>
         <span>運営ポータル</span>
-        <span className="local">ローカル</span>
       </div>
     </header>
     <main id="main">{children}</main>
@@ -108,18 +110,33 @@ function Panel({ title, help, children, className = "" }) {
   </section>;
 }
 
-function Observations({ title, group, help, action, detail = false }) {
+function Observations({ title, group, help, action, detail = false, compact = false }) {
   const pinned = (group.kpis || []).map(kpi =>
     group.items.find(item => item.key === kpi.key) ?? {...kpi, missing: true});
   const readings = [...pinned, ...group.items.filter(item => !pinned.some(kpi => kpi.key === item.key))];
   return <Panel title={title} help={help}>
-    {readings.length === 0 ? <p className="empty">未取得</p> : <ObservationItems items={readings} detail={detail} />}
+    {readings.length === 0 ? <p className="empty">未取得</p> : <ObservationItems items={readings} detail={detail} compact={compact} />}
     {action}
   </Panel>;
 }
 
-function ObservationItems({ items, detail = false }) {
-  return <ul className="readings">
+function ObservationSource({ entry }) {
+  const source = entry.monitor
+    ? (entry.source.match(/HTTP [0-9]{3}$/)?.[0] ?? "通信失敗")
+    : entry.source.replace(/^(?:Waitin|menute) 本番店舗・課金台帳（[^）]+）$/, "本番店舗・課金台帳");
+  return <div className="reading-source meta" aria-label="取得日時と出典">
+    <Time at={entry.observedAt} short />
+    <span>{source}</span>
+  </div>;
+}
+
+function ObservationItems({ items, detail = false, compact = false }) {
+  const first = items[0];
+  const shared = compact && items.length > 1 && !first.missing && items.every(item =>
+    item.kind === "metric" && item.observedAt === first.observedAt && item.source === first.source);
+  return <>
+  <ul className="readings">
+
       {items.map(o => {
         if (o.missing) return <li className="reading-item" key={o.key}>
           <div className="reading"><strong>{o.label}</strong><span className="empty">未取得</span></div>
@@ -138,17 +155,19 @@ function ObservationItems({ items, detail = false }) {
               : <span className="value">{value}{o.unit && " " + o.unit}</span>}
             {o.freshness === "stale" && <Status tone="warning">古い値</Status>}
           </div>
-          <dl className="facts meta">
+          {compact ? (!shared && <ObservationSource entry={o} />) : <dl className="facts meta">
             <div><dt>取得日時</dt><dd><Time at={o.observedAt} /></dd></div>
             <div><dt>出典</dt><dd>{o.source}</dd></div>
             {o.kind === "metric" && <>
               <div><dt>対象期間</dt><dd>{o.period || "未登録"}</dd></div>
               <div><dt>定義</dt><dd>{o.definition || "未登録"}</dd></div>
             </>}
-          </dl>
+          </dl>}
         </li>;
       })}
-  </ul>;
+  </ul>
+  {shared && <ObservationSource entry={first} />}
+  </>;
 }
 
 function Notes({ title, notes, help, children }) {
@@ -252,12 +271,12 @@ function Reachability({ product, initialHealth, detail }) {
       setPending(false);
     }
   }
-  return <Observations title="死活観測" group={health}
-    help="管理画面や業務機能の正常性を確認する機能ではありません。"
+  return <Observations title="死活観測" group={health} compact={!detail}
+    help={detail ? "管理画面や業務機能の正常性を確認する機能ではありません。" : "対象は公開トップのみ"}
     action={<div className="check-actions">
-      <button type="button" className="check-button" onClick={check} disabled={pending}>今すぐ到達確認</button>
+      <button type="button" className="check-button" onClick={check} disabled={pending}>{detail ? "今すぐ到達確認" : "公開トップを確認"}</button>
       {detail && health.history?.length > 0 && <ReachabilityHistory entries={health.history} />}
-      <span className="meta">手動確認・公開トップのみ</span>
+      {detail && <span className="meta">手動確認・公開トップのみ</span>}
       <span className="meta" role="status">{status}</span>
     </div>}
   />;
@@ -530,14 +549,14 @@ export function ProductCard({ product, detail = false, showLaunch = false, local
   const checks = notes.filter(n => n.kind === "check");
   const guides = {
     check: "記入例 承認担当と回答期限",
-    metric: "登録と課金の店舗数は集計時点の値です。",
+    metric: "集計時点の店舗数",
     update: "記入例 リリースや障害の影響",
     decision: "記入例 見送った案と再検討の条件",
   };
   const href = "/products/" + id;
   const statusPanels = <div className="pair">
     <Reachability product={id} initialHealth={health} detail={detail} />
-    <Observations title="主要指標" group={{items: operationsMetrics, kpis: metric.kpis}} help={guides.metric} detail={detail}
+    <Observations title="主要指標" group={{items: operationsMetrics, kpis: metric.kpis}} help={guides.metric} detail={detail} compact={!detail}
       action={detail ? <MetricEntry product={id} kpis={metric.kpis || []} onSaved={setEditedMetric} /> : undefined} />
   </div>;
   const checkPanel = <Notes title="確認事項" notes={detail ? checks : checks.slice(0, 2)} help={guides.check}>
@@ -569,8 +588,10 @@ export function ProductCard({ product, detail = false, showLaunch = false, local
       </div>
       <a className="details" href={href} aria-label={name + "の詳細"}>詳細</a>
     </div>
-    <Links links={links} repository={product.repository} />
-    <LocalDevelopment id={id} name={name} local={product.local} compact overviewState={localState} onStatus={onLocalStatus} />
+    <div className="overview-actions">
+      <Links links={links} repository={product.repository} />
+      <LocalDevelopment id={id} name={name} local={product.local} compact overviewState={localState} onStatus={onLocalStatus} />
+    </div>
     {statusPanels}
     {checkPanel}
   </article>;

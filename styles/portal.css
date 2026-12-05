@@ -34,7 +34,6 @@ header { background: var(--surface); border-block-end: 1px solid var(--line); }
 }
 .bar { min-height: 3.55rem; gap: .85rem; padding-block: .35rem; color: var(--muted); font-size: .88rem; }
 .brand { color: var(--ink); font-weight: 800; font-size: 1.3rem; text-decoration: none; }
-.local { margin-inline-start: auto; font-size: .8rem; }
 main { padding-block: 2rem 3rem; min-height: 68vh; }
 .heading { justify-content: space-between; align-items: baseline; gap: .5rem 1rem; margin-block-end: 1.1rem; }
 h1 { font-size: clamp(1.85rem, 3vw, 2.6rem); line-height: 1.25; }
@@ -122,7 +121,21 @@ time, .value { font-variant-numeric: tabular-nums; }
 .resource-row a { font-size: .9rem; min-block-size: 2.05rem; }
 .brand-link { display: inline-flex; align-items: center; gap: .45rem; }
 .brand-icon { display: block; flex: none; }
-.overview-local { display: flex; align-items: center; flex-wrap: wrap; gap: .25rem .55rem; margin-block-end: .7rem; color: var(--muted); font-size: .85rem; }
+.overview-actions {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .55rem; margin-block: .8rem 1rem;
+}
+.overview-actions .links { margin: 0; column-gap: .5rem; }
+.overview-local { min-width: 0; color: var(--muted); font-size: .85rem; }
+.overview-local > .local-actions > a {
+  display: inline-flex; align-items: center; min-height: 2.3rem; padding: .24rem .6rem;
+  border: 1px solid var(--accent); border-radius: .3rem; text-decoration: none;
+}
+.overview-local > .local-actions > a:hover { background: var(--accent-soft); }
+.reading-source { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 .55rem; }
+.reading-source span { min-inline-size: 0; overflow-wrap: anywhere; }
+@media (min-width: 35.01rem) {
+  .card > .pair { grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); }
+}
 .overview-local > .local-actions { margin: 0; }
 .local-development h2 { margin-block-end: .55rem; padding-inline-end: 2.5rem; }
 .local-development > .help { inset-block-start: 1rem; inset-inline-end: 1rem; }
@@ -161,6 +174,10 @@ footer span { margin-inline-end: auto; }
   main { padding-block: 1.25rem 2rem; }
   .card, .detail-band { padding: .85rem 1rem; }
   .help > button { min-height: 2.2rem; }
+  .overview-actions { column-gap: .25rem; }
+  .overview-actions .links { column-gap: .25rem; }
+  .overview-actions .links > * { padding-inline: .38rem; font-size: .82rem; }
+  .overview-local > .local-actions > :is(button, a) { padding-inline: .45rem; }
 }
 
 .record-button { margin-block-start: .5rem; }
