@@ -209,3 +209,7 @@ footer span { margin-inline-end: auto; }
 .cloud-nav { margin-inline-start:auto; }
 .cloud-links { margin-block:.65rem; }
 .cloud-events { margin:.4rem 0; padding-inline-start:1.2rem; overflow-wrap:anywhere; }
+
+.domain-panel { margin-block-start:1rem; }
+.domain-panel h2 img { vertical-align:baseline; }
+.domain-panel .check-actions { margin-block-start:.75rem; }
