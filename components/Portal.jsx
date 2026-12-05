@@ -16,6 +16,20 @@ function NewTabLink(props) {
   return <a {...props} target="_blank" rel="noopener noreferrer" />;
 }
 
+const brandIcons = {
+  Cloudflare: "cloudflare", GitHub: "github", "Google Analytics 4": "googleanalytics",
+  "Google Cloud": "googlecloud", "Google Drive": "googledrive", "Search Console": "googlesearchconsole",
+  Neon: "neon", Resend: "resend", Sentry: "sentry", Stripe: "stripe", Vercel: "vercel",
+};
+
+function BrandLink({ label, children, ...props }) {
+  const icon = brandIcons[label];
+  return <NewTabLink className={icon ? "brand-link" : undefined} {...props}>
+    {icon && <img className="brand-icon" src={"/icons/brands/" + icon + ".svg"} width="17" height="17" alt="" aria-hidden="true" />}
+    {children || label}
+  </NewTabLink>;
+}
+
 export function Layout({ title, children }) {
   return <>
     <Head>
@@ -33,7 +47,7 @@ export function Layout({ title, children }) {
     <main id="main">{children}</main>
     <footer>
       <span>クオリア 運営ポータル</span>
-      <NewTabLink href={portalRepository}>ポータルの GitHub</NewTabLink>
+      <BrandLink label="GitHub" href={portalRepository}>ポータルの GitHub</BrandLink>
       <NewTabLink href="/api/context">AI 用 JSON</NewTabLink>
     </footer>
   </>;
@@ -81,7 +95,7 @@ export function Links({ links, repository }) {
       links[role] ? <NewTabLink key={role} href={links[role]}>{label}</NewTabLink>
         : <span key={role}>{label} <small>未設定</small></span>
     )}
-    <NewTabLink href={repository} aria-label="製品の GitHub">GitHub</NewTabLink>
+    <BrandLink label="GitHub" href={repository} aria-label="製品の GitHub" />
   </nav>;
 }
 
@@ -464,7 +478,7 @@ function AnalyticsLinks({ id, resources, initial, observations, onMetrics }) {
           : analyticsStates[latest?.state] ?? "未取得";
         return <li key={r.label} className="resource">
           <div className="resource-row">
-            <NewTabLink href={r.url}>{r.label}</NewTabLink>
+            <BrandLink href={r.url} label={r.label} />
             <span className="resource-type">{label}</span>
           </div>
         </li>;
@@ -489,11 +503,9 @@ function Directory({ id, name, resources, analytics, observations, onMetrics }) 
         <Panel key={group} title={group}>
           <ul className="resource-list">
             {resources.filter(r => r.group === group && !["GitHub", "Develop（ローカル）"].includes(r.label)).map(r => {
-              const compact = r.status.startsWith("共通入口") ? "共通入口・個別未確認" : "製品別";
               return <li key={r.label} className="resource">
                 <div className="resource-row">
-                  {r.url ? <NewTabLink href={r.url}>{r.label}</NewTabLink> : <span>{r.label}</span>}
-                  <span className="resource-type">{compact}</span>
+                  {r.url ? <BrandLink href={r.url} label={r.label} /> : <span>{r.label}</span>}
                 </div>
               </li>;
             })}

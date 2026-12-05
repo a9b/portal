@@ -62,3 +62,9 @@ Waitin と menute の主要指標は「登録店舗数」「課金店舗数」�
 リンク・アイコンの根拠は各製品の Git origin、public/favicon-48x48.png、Waitin の docs/operations/domain-setup.md・deployment.md・preview-access.md・Vercel 運用資料、menute の docs/operations/setup.md・stripe.md・deployment.md。SNS はオーナー指定のプロダクト別アカウントを使用し、詳細画面のアイコンから別タブで開く。
 
 管理リンクの根拠は、Vercel の製品設定、Neon のプロジェクトと実画面、Stripe の本番アカウント（Waitin はコンソール、menute は製品の運用資料）、Resend のドメイン一覧、Sentry のプロジェクト一覧、menute の Cloudflare ゾーン設定および Google Cloud 認証設定。Waitin の Preview 管理は `https://preview.waitin.app/admin` を使用する。
+
+### 関連リンクのブランドアイコン
+
+外部リンクの隣に「製品別」「共通入口・個別未確認」は表示しない。根拠の区分は台帳と AI 用データに残す。リンクは既存の別タブ動作を維持し、サービス名とブランドアイコンを併記する。SNS は既存どおりアイコンのみで、読み上げ用の名称を付ける。分析の取得状況はリンク区分ではないため表示を維持する。
+
+ブランド SVG は [Simple Icons 16.39.0](https://github.com/simple-icons/simple-icons/tree/16.39.0) から必要なものだけを同梱する（[ライセンス](simple-icons-license.md)）。商標は各権利者に帰属する。ブラウザから外部アイコン配信先へのリクエストは行わない。

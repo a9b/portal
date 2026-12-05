@@ -119,7 +119,9 @@ time, .value { font-variant-numeric: tabular-nums; }
 .resource { border-block-end: 1px solid var(--line); }
 .resource:last-child { border-block-end: none; }
 .resource-row a, .resource-row span { min-width: 0; overflow-wrap: anywhere; }
-.resource-row a { font-size: .9rem; }
+.resource-row a { font-size: .9rem; min-block-size: 2.05rem; }
+.brand-link { display: inline-flex; align-items: center; gap: .45rem; }
+.brand-icon { display: block; flex: none; }
 .overview-local { display: flex; align-items: center; flex-wrap: wrap; gap: .25rem .55rem; margin-block-end: .7rem; color: var(--muted); font-size: .85rem; }
 .overview-local > .local-actions { margin: 0; }
 .local-development h2 { margin-block-end: .55rem; padding-inline-end: 2.5rem; }

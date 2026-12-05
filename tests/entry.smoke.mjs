@@ -83,6 +83,15 @@ try {
       "https://console.cloud.google.com/apis/credentials?project=menute",
     ];
     for (const link of verifiedLinks) assert.ok(page.includes(link), link);
+    assert.doesNotMatch(page, /<span class="resource-type">(?:共通入口[^<]*|製品別)<\/span>/);
+    const branded = ["cloudflare","github","googleanalytics","googlecloud","googledrive",
+      "googlesearchconsole","neon","resend","sentry","stripe","vercel"];
+    for (const icon of branded) {
+      const path = "/icons/brands/" + icon + ".svg";
+      assert.ok(page.includes(path), path);
+      const res = await read(path);
+      assert.match(res.headers.get("content-type"), /image\/svg\+xml/);
+    }
     const socialAccounts = [
       ["Instagram", "https://www.instagram.com/" + id + ".app" + (id === "menute" ? "/" : "")],
       ["X", "https://x.com/" + id + "_app"],
