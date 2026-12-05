@@ -14,6 +14,8 @@
 
 ## 運営ポータルの入口
 
+- ポータルの提案・実装・レビューを始める前に、必ず[ポータルの目的と設計原則](strategy/portal-purpose.md)を確認する。すべての変更の判断基準とする。
+
 - 新しいプロダクトを追加するときは[製品追加チェックリスト](specifications/product-onboarding.md)を最初に確認する
 - 現行の振る舞いは[運営状況の仕様](specifications/product-context.md)、判断の背景は[初版で得た学び](discovery/2026-12-04-portal-operations-learning.md)を参照する
 
