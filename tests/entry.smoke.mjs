@@ -67,13 +67,13 @@ try {
   assert.equal((await fetch(url + "/api/cloud-health/gcp",{method:"POST",headers:{origin:url}})).status,404);
   assert.doesNotMatch(home, /<span class="local">ローカル<\/span>|表示時刻/);
   const rows = [...home.matchAll(/<div class="overview-actions">([\s\S]*?)<dialog/g)];
-  assert.equal(rows.length, 6);
+  assert.equal(rows.length, 7);
   for (const [, row] of rows) assert.match(row, /主要リンク[\s\S]*overview-local/);
   assert.match(home, /href="\/products\/waitin"/);
   assert.match(home, /href="\/products\/menute"/);
   assert.match(home, /未取得/);
   const cards = [...home.split('<script id="__NEXT_DATA__"',1)[0].matchAll(/<article class="card">([\s\S]*?)<\/article>/g)].map(m=>m[1]);
-  assert.equal(cards.length,6);
+  assert.equal(cards.length,7);
   assert.ok(cards.every(card=>!/確認事項|未登録/.test(card)));
   for (const card of cards) {
     if (/href="\/products\/(waitin|menute)"/.test(card)) {
@@ -86,17 +86,18 @@ try {
     }
   }
 
-  assert.equal((home.match(/class="overview-local"/g) ?? []).length, 6);
+  assert.equal((home.match(/class="overview-local"/g) ?? []).length, 7);
   assert.equal((home.replace(/<!--.*?-->/g, "").match(/>local 未確認<\/button>/g) ?? []).length, 4);
   assert.doesNotMatch(home, /起動済み|>起動管理<\/button>/);
   assert.equal((await fetch(url + "/api/local-dev", {method: "POST"})).status, 405);
   const summary = await (await read("/api/local-dev")).json();
-  assert.deepEqual(Object.keys(summary).sort(), ["9ualia-website", "menute", "pokoge", "roblox-tamaire", "rowdeck", "waitin"]);
+  assert.deepEqual(Object.keys(summary).sort(), ["9ualia-website", "kids-ski", "menute", "pokoge", "roblox-tamaire", "rowdeck", "waitin"]);
   assert.ok(home.includes("https://github.com/a9b/portal"));
   assert.ok(home.includes("https://waitin.app/"));
   assert.ok(home.includes("https://menute.app/admin"));
   const context = await (await read("/api/context")).json();
   for (const [id, label, mode] of [
+    ["kids-ski", "Wrangler 手順", "manual"],
     ["roblox-tamaire", "Studio 手順", "manual"], ["rowdeck", "Android 手順", "manual"],
     ["9ualia-website", "Netlify", "gatsby"], ["pokoge", "マイゲーム", "pokoge-preview"],
   ]) {
@@ -114,6 +115,13 @@ try {
       assert.match(html,/今すぐ到達確認/);
     }
     await read(product.icon);
+    if (id === "kids-ski") {
+      assert.equal(product.links.production, "https://gala-kidsschool.com/");
+      assert.equal(product.local.directory, "~/Dropbox/9ualia/Kids-SKi");
+      assert.match(html, /https:\/\/github.com\/9ualia\/sps-kids-school/);
+      assert.match(html, /Preview（Cloudflare認証）/);
+      assert.match(html, /gala-kidsschool-staging.9ualia.workers.dev/);
+    }
     if (mode === "manual") {
       assert.equal(summary[id], "manual");
       const manual = await fetch(url + "/api/local-dev/" + id, {method:"POST", headers:{origin:url}});

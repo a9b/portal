@@ -34,7 +34,7 @@ test("初回は確認済みのリンクを表示し、観測値は未取得と�
   const view = snapshot(now);
   assert.deepEqual(
     view.products.map((p) => p.name),
-    ["Waitin", "menute", "Bowl Brawl", "Rowdeck", "クオリア公式サイト", "Pokoge"],
+    ["Waitin", "menute", "Kids-SKi", "Bowl Brawl", "Rowdeck", "クオリア公式サイト", "Pokoge"],
   );
   for (const p of view.products) {
     if (p.id === "pokoge") assert.equal(p.links.production, "/products/pokoge#games");
