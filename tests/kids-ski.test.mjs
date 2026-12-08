@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { catalog } from "../lib/catalog.mjs";
-import { localStatus } from "../lib/local-launch.mjs";
 import { observeReachability } from "../lib/reachability.mjs";
 
 test("Kids-SKiは本番と認証付き確認環境を区別し、正しいリポジトリを案内する", () => {
@@ -15,11 +14,12 @@ test("Kids-SKiは本番と認証付き確認環境を区別し、正しいリポ
   assert.match(product.admin, /gala-kidsschool-staging/);
 });
 
-test("Wranglerは手動手順を返し、状態確認や本番監視の通信を追加しない", async () => {
+test("Wranglerのローカル起動を案内し、本番監視の通信を追加しない", async () => {
   const product = catalog.find(p => p.id === "kids-ski");
-  assert.equal(product.local.directory, "~/Dropbox/9ualia/Kids-SKi");
+  assert.equal(product.local.directory, "~/Dropbox/9ualia/kids-ski");
   assert.equal(product.local.devCommand, "npm run dev");
   assert.equal(product.local.url, "http://localhost:8898/");
-  assert.deepEqual(await localStatus(product.id), {state: "manual"});
+  assert.equal(product.local.mode, "wrangler");
+  assert.equal(product.local.launchPort, 3205);
   assert.equal(await observeReachability(product.id, () => { throw new Error("通信しない"); }), null);
 });

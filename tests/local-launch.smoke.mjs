@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { mkdirSync, mkdtempSync, writeFileSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, writeFileSync, rmSync, copyFileSync } from "node:fs";
 import { createConnection, createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -43,6 +43,18 @@ writeFileSync(fixture, `
     }
     res.end("local launch fixture " + process.env.AUTH_URL);
   }).listen(port, host);
+`);
+const wrangler = join(dir, "Dropbox", "9ualia", "kids-ski", "node_modules", "wrangler", "bin", "wrangler.js");
+mkdirSync(dirname(wrangler), {recursive: true});
+const workerd = join(dir, "workerd");
+copyFileSync(process.execPath, workerd);
+writeFileSync(wrangler, `
+  const assert = require("node:assert/strict");
+  assert.deepEqual(process.argv.slice(2, 6), ["dev", "--env=", "--ip", "127.0.0.1"]);
+  assert.equal(process.env.WRANGLER_SEND_METRICS, "false");
+  require("node:child_process").spawn(${JSON.stringify(workerd)}, ["-e",
+    'require("node:http").createServer((_req, res) => res.end("Wrangler fixture")).listen(' +
+    process.argv[process.argv.indexOf("--port") + 1] + ', "127.0.0.1")'], {stdio:"ignore"});
 `);
 const child = spawn(process.execPath, ["server.mjs"], {
   env: {...process.env, HOME: dir, PORTAL_DB: join(dir, "portal.sqlite"), PORT: String(port)},
@@ -98,6 +110,14 @@ try {
   await until(() => api("GET"), value => value.state === "idle");
   assert.equal((await summary()).menute, "idle");
   await preferredStillOccupied();
+  const wranglerApi = method => fetch(origin + "/api/local-dev/kids-ski", {method, headers:{origin}}).then(res => res.json());
+  assert.equal((await wranglerApi("GET")).state, "idle");
+  assert.equal((await wranglerApi("POST")).state, "starting");
+  const wranglerReady = await until(() => wranglerApi("GET"), value => value.state === "ready");
+  assert.equal(wranglerReady.managed, true);
+  assert.equal(await (await fetch(wranglerReady.url)).text(), "Wrangler fixture");
+  assert.equal((await wranglerApi("DELETE")).state, "stopping");
+  await until(() => wranglerApi("GET"), value => value.state === "idle");
   console.log("PASS macOS launcher: HTTP 500 stays in portal, recovery, fallback, top status, redirect, stop");
 } finally {
   child.kill("SIGTERM");

@@ -87,7 +87,7 @@ try {
   }
 
   assert.equal((home.match(/class="overview-local"/g) ?? []).length, 7);
-  assert.equal((home.replace(/<!--.*?-->/g, "").match(/>local 未確認<\/button>/g) ?? []).length, 4);
+  assert.equal((home.replace(/<!--.*?-->/g, "").match(/>local 未確認<\/button>/g) ?? []).length, 5);
   assert.doesNotMatch(home, /起動済み|>起動管理<\/button>/);
   assert.equal((await fetch(url + "/api/local-dev", {method: "POST"})).status, 405);
   const summary = await (await read("/api/local-dev")).json();
@@ -97,7 +97,7 @@ try {
   assert.ok(home.includes("https://menute.app/admin"));
   const context = await (await read("/api/context")).json();
   for (const [id, label, mode] of [
-    ["kids-ski", "Wrangler 手順", "manual"],
+    ["kids-ski", "Cloudflare（確認環境）", "wrangler"],
     ["roblox-tamaire", "Studio 手順", "manual"], ["rowdeck", "Android 手順", "manual"],
     ["9ualia-website", "Netlify", "gatsby"], ["pokoge", "マイゲーム", "pokoge-preview"],
   ]) {
@@ -117,7 +117,7 @@ try {
     await read(product.icon);
     if (id === "kids-ski") {
       assert.equal(product.links.production, "https://gala-kidsschool.com/");
-      assert.equal(product.local.directory, "~/Dropbox/9ualia/Kids-SKi");
+      assert.equal(product.local.directory, "~/Dropbox/9ualia/kids-ski");
       assert.match(html, /https:\/\/github.com\/9ualia\/sps-kids-school/);
       assert.match(html, /Preview（Cloudflare認証）/);
       assert.match(html, /gala-kidsschool-staging.9ualia.workers.dev/);
