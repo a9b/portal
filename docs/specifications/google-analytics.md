@@ -1,6 +1,6 @@
 # Google の分析集計
 
-製品詳細の「分析を取得」を押したときだけ、Google Analytics Data API と Search Console API に読み取りリクエストを行う。定期実行やページを開いたときの取得はしない。アプリへの計測タグ追加や設定変更は行わない。集計は事業の主要指標とは別に詳細の「分析」に表示し、AI 向け `/api/context` では `metric.items[].sourceService` で区別する。
+一覧または製品詳細の「分析を取得」を押したときだけ、Google Analytics Data API と Search Console API に読み取りリクエストを行う。定期実行やページを開いたときの取得はしない。アプリへの計測タグ追加や設定変更は行わない。集計は事業の主要指標とは別に一覧の分析サマリと詳細の「分析」に表示し、AI 向け `/api/context` では `metric.items[].sourceService` で区別する。
 
 | 出典 | 取得する値 | 対象 |
 | --- | --- | --- |
@@ -17,7 +17,7 @@ GA4 は Waitin `544147674`、menute `567287417` の数値プロパティ ID を�
 
 1. [Google Cloud コンソール](https://console.cloud.google.com/)の使用するプロジェクトで **Google Analytics Data API** と **Google Search Console API** を有効にする。OAuth 同意画面を構成し、必要なら使用するGoogleアカウントをテストユーザーに入れる。
 2. OAuth クライアントの種類を **デスクトップ アプリ** にして作成し、JSON を Mac のリポジトリ外に保存する。実際の Google アカウントには対象プロパティの閲覧権限が必要。
-3. ポータルのフォルダで `npm run google:connect -- /absolute/path/to/client_secret.json` を実行し、表示された URL をブラウザで開いて同意する。求める権限は `analytics.readonly` と `webmasters.readonly` のみ。ターミナルに保存完了が出たら製品詳細の「分析を取得」を押す。
+3. ポータルのフォルダで `npm run google:connect -- /absolute/path/to/client_secret.json` を実行し、表示された URL をブラウザで開いて同意する。求める権限は `analytics.readonly` と `webmasters.readonly` のみ。ターミナルに保存完了が出たら一覧または製品詳細の「分析を取得」を押す。
 4. 認証は Mac の `~/Library/Application Support/9ualia/portal/google-oauth.json` に保存する。Google に再同意を求められた場合は同じコマンドを再実行する。認証ファイルとクライアント JSON は共有・コミットしない。
 
 参照：[デスクトップ OAuth](https://developers.google.com/identity/protocols/oauth2/native-app)・[GA4 Data API](https://developers.google.com/analytics/devguides/reporting/data/v1/rest/v1beta/properties/runReport)・[Search Console API](https://developers.google.com/webmaster-tools/v1/searchanalytics/query)

@@ -151,6 +151,8 @@ time, .value { font-variant-numeric: tabular-nums; }
 .primary-button:hover { background: var(--ink); }
 .local-tooltip-line { display: block; }
 .local-tooltip-line + .local-tooltip-line { margin-block-start: .2rem; }
+.refresh-progress { flex-basis: 100%; }
+.refresh-progress:empty { display: none; }
 .local-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .7rem; margin-block-end: .25rem; }
 .social-links { display: flex; flex-wrap: wrap; gap: .45rem; }
 .social-link {

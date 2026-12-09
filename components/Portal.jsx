@@ -502,7 +502,7 @@ function WebDevelopment({ id, name, local, showOnLoad, compact = false, overview
   </section>;
 }
 
-const analyticsStates = {
+export const analyticsStates = {
   updated: "取得済み", notConfigured: "プロパティ未設定", authRequired: "Google認証が必要",
   forbidden: "読み取り権限・API設定を確認", failed: "取得失敗", noData: "対象期間のデータなし",
   limited: "Google側でデータが制限されています",
@@ -658,6 +658,18 @@ export function ProductCard({ product, detail = false, showLaunch = false, local
       <LocalDevelopment id={id} name={name} local={product.local} compact overviewState={localState} onStatus={onLocalStatus} />
     </div>
     {statusPanels}
+    {Object.values(product.analytics.configured).some(Boolean) && <Panel title="分析">
+      {["ga4", "searchConsole"].filter(service => product.analytics.configured[service]).map(service => {
+        const items = analyticsMetrics.filter(item => item.sourceService === service);
+        const periods = [...new Set(items.map(item => item.period).filter(Boolean))];
+        const result = product.analytics.results[service];
+        return <div key={service}>
+          <p className="meta">{service === "ga4" ? "GA4" : "Search Console"}：{analyticsStates[result?.state] ?? "未取得"}</p>
+          {periods.map(period => <p className="meta" key={period}>{period}</p>)}
+          {items.length > 0 && <ObservationItems items={items} compact />}
+        </div>;
+      })}
+    </Panel>}
     {checkPanel}
   </article>;
 }

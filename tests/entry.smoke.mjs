@@ -48,7 +48,9 @@ try {
   };
   const home = await (await read("/")).text();
   assert.match(home, /href="\/cloud"/);
-  assert.match(home, /ローカル状態を更新/);
+  assert.match(home, /local起動確認/);
+  assert.match(home, /取得の進捗/);
+  assert.match(home, /分析を取得/);
   assert.match(home.replace(/<!--.*?-->/g, ""), /local 未確認/);
   assert.doesNotMatch(home, /local 確認中/);
   const cloud = await (await read("/cloud")).text();
