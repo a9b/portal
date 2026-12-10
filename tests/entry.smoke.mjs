@@ -66,6 +66,8 @@ try {
   assert.doesNotMatch(cloud, /menute プロジェクト|project=menute|共通の OAuth 設定/);
   assert.match(cloud, /Google Cloud（GCP）/);
   assert.match(cloud, /Cloudflare ドメイン/);
+  assert.match(cloud, /gala-kidsschool\.com/);
+  assert.ok((await (await read("/api/context")).json()).domains.items.some(item=>item.name==="gala-kidsschool.com"));
   assert.match(cloud, /<a href="\/"[^>]*>プロダクト<\/a>/);
   assert.match(cloud, /href="\/cloud" aria-current="page"/);
   assert.match(home, /href="\/" aria-current="page"/);

@@ -22,6 +22,7 @@ test("台帳の固定URLだけを参照し、個別の取得失敗を区別す�
     assert.ok(cloudflareZones.some(zone=>zone.name===name));
     return name==="menute.app" ? new Response(null,{status:503}) : Response.json(record(name,"Cloudflare, Inc."));
   }});
-  assert.equal(out.items.length,4);
+  assert.equal(out.items.length,5);
+  assert.ok(out.items.some(item=>item.name==="gala-kidsschool.com"));
   assert.deepEqual(out.failed,["menute.app"]);
 });
