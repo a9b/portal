@@ -115,7 +115,7 @@ try {
     const product = context.products.find(product => product.id === id);
     assert.equal(product.local.mode, mode);
     assert.equal(product.metric.kpis.length, 0);
-    assert.equal(product.analytics.configured.ga4, false);
+    assert.equal(product.analytics.configured.ga4, id === "kids-ski");
     if (id !== "9ualia-website") {
       assert.doesNotMatch(html,/死活観測|今すぐ到達確認/);
       assert.equal(product.reachability,null);
@@ -127,6 +127,9 @@ try {
     if (id === "kids-ski") {
       assert.equal(product.links.production, "https://gala-kidsschool.com/");
       assert.equal(product.local.directory, "~/Dropbox/9ualia/kids-ski");
+      assert.match(html, /a419221820p469571763/);
+      assert.match(html, /sc-domain%3Agala-kidsschool.com/);
+      assert.match(html, /分析を取得/);
       assert.match(html, /https:\/\/github.com\/9ualia\/sps-kids-school/);
       assert.match(html, /Preview（Cloudflare認証）/);
       assert.match(html, /gala-kidsschool-staging.9ualia.workers.dev/);

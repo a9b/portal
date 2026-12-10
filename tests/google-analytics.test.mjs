@@ -92,3 +92,26 @@ test("許可されていないAPIを呼ばず、制限付きのGA4値は保存�
   assert.deepEqual(result.map(r=>r.state), ["limited","authRequired"]);
   assert.ok(result.every(r=>r.observations.length === 0));
 });
+
+test("Kids-SKiは移管済みGA4と実ドメインのSearch Consoleを取得し、サマリに保存する", async () => {
+  assert.deepEqual(analyticsProfile("kids-ski"), {ga4: "469571763", searchConsole: "sc-domain:gala-kidsschool.com"});
+  credentials();
+  const calls = [];
+  const request = async (url) => {
+    if (url === tokenUrl) return Response.json({access_token: "fixture", scope: Object.values(scopes).join(" ")});
+    calls.push(url);
+    if (url.includes("analyticsdata.")) return Response.json({metricHeaders: [{name: "activeUsers"}, {name: "sessions"}], rows: [{metricValues: [{value: "760"}, {value: "800"}]}]});
+    return Response.json({rows: [{clicks: 7, impressions: 100}]});
+  };
+  const results = await readAnalytics("kids-ski", {now, request});
+  assert.deepEqual(calls.sort(), [
+    "https://analyticsdata.googleapis.com/v1beta/properties/469571763:runReport",
+    "https://www.googleapis.com/webmasters/v3/sites/sc-domain%3Agala-kidsschool.com/searchAnalytics/query",
+  ].sort());
+  saveAnalytics("kids-ski", results);
+  const product = snapshot(now).products.find(p => p.id === "kids-ski");
+  assert.equal(product.analytics.configured.ga4, true);
+  assert.equal(product.analytics.configured.searchConsole, true);
+  assert.equal(product.metric.items.find(o => o.key === "ga4_active_users").value, 760);
+  assert.equal(product.metric.items.find(o => o.key === "gsc_clicks").value, 7);
+});

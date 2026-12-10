@@ -4,12 +4,12 @@
 
 | 出典 | 取得する値 | 対象 |
 | --- | --- | --- |
-| GA4 | アクティブユーザー・セッション | プロパティ全体。Waitin はマーケページ、menute は公開ページとメニュー |
+| GA4 | アクティブユーザー・セッション | プロパティ全体。Waitin はマーケページ、menute は公開ページとメニュー、Kids-SKi は本番サイト |
 | Search Console | クリック・表示 | ドメインプロパティ単位の Google ウェブ検索。確定データのみ |
 
 対象は米国太平洋時間の当日を起点に10日前から4日前までの7日間（両端を含む）。GA4 は同じ日付範囲をプロパティのタイムゾーンで集計する。画面には期間・定義・出典・取得日時を出す。権限エラー、通信エラー、データなし、GA4 のしきい値/サンプリングによる制限は別状態とし、成功したサービスだけを保存する。既存値は失敗時に消さず、取得時刻から24時間で「古い値」とする。空の応答をゼロに置き換えない。
 
-GA4 は Waitin `544147674`、menute `567287417` の数値プロパティ ID を台帳で固定する。menute の計測用測定 ID `G-4TJG78BZG9` は読み取り API に使わない。Search Console は `sc-domain:waitin.app` と `sc-domain:menute.app`。
+GA4 は Waitin `544147674`、menute `567287417`、Kids-SKi `469571763` の数値プロパティ ID を台帳で固定する。menute の計測用測定 ID `G-4TJG78BZG9` は読み取り API に使わない。Search Console は `sc-domain:waitin.app`、`sc-domain:menute.app`、`sc-domain:gala-kidsschool.com`。製品IDからドメインを推定せず、台帳のプロパティを参照する。Kids-SKiのGA4は移管済みの既存プロパティを使い、準備用プロパティや測定IDを読み取りAPIには使わない。原本は[Kids-SKiの移管記録](../../../kids-ski/docs/work-log/2026-12-09-ga4-property-transfer.md)と[Search Console登録記録](../../../kids-ski/docs/work-log/2026-12-10-search-console-registration.md)。
 
 ## 読み取り認証
 
