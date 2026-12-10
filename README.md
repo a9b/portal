@@ -33,6 +33,10 @@ npm start
 
 同じ端末の AI クライアントは `GET http://127.0.0.1:3100/api/context` を参照できる。例として `curl --noproxy '*' http://127.0.0.1:3100/api/context` で表示する。
 
+## 店舗KPIの取得
+
+トップと製品詳細の「主要指標を取得」で、Neon本番の店舗数・課金店舗数を取得する。初回だけ集計専用接続の設定が必要。[設定方法と権限](docs/specifications/neon-kpis.md)を確認し、承認された初回設定として `npm run kpis:connect -- --provision` を実行する。
+
 ## 開発者検証
 
 ```sh

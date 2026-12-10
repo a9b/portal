@@ -9,3 +9,5 @@
 - [AD-0004 運用の記録は詳細画面から手動入力](records/AD-0004-manual-operations-records.md) — 根拠付きのメモと指標を同じ SQLite に保存する。
 
 - [AD-0005 ローカル状態の確認は手動操作のみ](records/AD-0005-manual-local-status.md) — 初期表示・定期・フォーカス復帰での確認を廃止し、更新ボタンと明示的なローカル操作に限定する。
+
+- [AD-0006 Neonの集計専用ビューから店舗KPIを手動取得](records/AD-0006-neon-aggregate-kpis.md) — 管理接続を保存せず、2件の件数だけを読める専用接続を使う

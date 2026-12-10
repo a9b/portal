@@ -32,14 +32,14 @@ function page(fetch, products = [{id: "waitin", name: "Waitin", analytics: {conf
   const exports = {};
   runInNewContext(code, {exports, fetch, React: react, require: name => {
     if (name === "react") return react;
-    if (name.includes("components/Portal")) return {Layout: "layout", ProductCard: "card", analyticsStates: {updated: "取得済み", failed: "取得失敗"}};
+    if (name.includes("components/Portal")) return {Layout: "layout", ProductCard: "card", kpiStates: {updated: "取得済み", notConfigured: "集計専用接続が未設定", failed: "取得失敗"}, analyticsStates: {updated: "取得済み", failed: "取得失敗"}};
     if (name.includes("page-data")) return {};
     throw new Error(name);
   }});
   return () => {
     cursor = 0;
     const tree = exports.default({view: {products}});
-    return {analyticsButton: tree.props.children[1].props.children[1], log: tree.props.children[1].props.children[2], button: tree.props.children[1].props.children[0], card: tree.props.children[2].props.children[0][0]};
+    return {analyticsButton: tree.props.children[1].props.children[1], kpiButton: tree.props.children[1].props.children[2], log: tree.props.children[1].props.children[3], button: tree.props.children[1].props.children[0], card: tree.props.children[2].props.children[0][0]};
   };
 }
 
@@ -100,4 +100,19 @@ test("分析は設定済み製品だけ取得しサマリを更新する", async
   assert.deepEqual(calls, [["/api/analytics/waitin", "POST"]]);
   assert.equal(render().card.props.product.metric.items[0].value, 28);
   assert.match(JSON.stringify(render().log), /取得済み.*1\/1件完了/);
+});
+
+
+test("主要指標は対象だけ取得して前回の分析を保ち、未設定を成功扱いしない", async () => {
+  const calls = [];
+  const original = {id: "waitin", name: "Waitin", metric: {kpis: [{key: "registered_stores"}], items: [{value: 13}]}, analytics: {configured: {ga4: true}}};
+  const render = page(async (url, options) => {
+    calls.push([url, options.method]);
+    return {ok: true, json: async () => ({state: "notConfigured", metric: original.metric})};
+  }, [original, {id: "other", metric: {kpis: []}}]);
+  await render().kpiButton.props.onClick();
+  assert.deepEqual(calls, [["/api/kpis/waitin", "POST"]]);
+  assert.equal(render().card.props.product.metric.items[0].value, 13);
+  assert.equal(render().card.props.product.analytics.configured.ga4, true);
+  assert.match(JSON.stringify(render().log), /集計専用接続が未設定.*1\/1件完了/);
 });

@@ -502,6 +502,32 @@ function WebDevelopment({ id, name, local, showOnLoad, compact = false, overview
   </section>;
 }
 
+export const kpiStates = {updated: "取得済み", notConfigured: "集計専用接続が未設定", failed: "取得失敗（前回値を維持）"};
+
+function KpiRefresh({id, onSaved}) {
+  const pending = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  async function update() {
+    if (pending.current) return;
+    pending.current = true;
+    setBusy(true);
+    setMessage("本番の登録店舗数・課金店舗数を取得中（0/1件完了）");
+    try {
+      const response = await fetch("/api/kpis/" + id, {method: "POST"});
+      if (!response.ok) throw new Error();
+      const result = await response.json();
+      onSaved(result.metric);
+      setMessage((kpiStates[result.state] || "取得失敗") + "（1/1件完了）");
+    } catch { setMessage("取得失敗（前回値を維持）"); }
+    finally { pending.current = false; setBusy(false); }
+  }
+  return <div className="check-actions">
+    <button type="button" className="check-button" disabled={busy} onClick={update}>主要指標を取得</button>
+    <span className="meta" role="status">{message}</span>
+  </div>;
+}
+
 export const analyticsStates = {
   updated: "取得済み", notConfigured: "プロパティ未設定", authRequired: "Google認証が必要",
   forbidden: "読み取り権限・API設定を確認", failed: "取得失敗", noData: "対象期間のデータなし",
@@ -622,7 +648,7 @@ export function ProductCard({ product, detail = false, showLaunch = false, local
   const statusPanels = (showMetrics || product.reachability) && <div className={showMetrics && product.reachability ? "pair" : "single-status"}>
     {product.reachability && <Reachability product={id} initialHealth={health} detail={detail} targetLabel={product.reachability.label} />}
     {showMetrics && <Observations title="主要指標" group={{items: operationsMetrics, kpis: metric.kpis}} help={guides.metric} detail={detail} compact={!detail}
-      action={detail ? <MetricEntry product={id} kpis={metric.kpis || []} onSaved={setEditedMetric} /> : undefined} />}
+      action={detail ? <>{metric.kpis.length > 0 && <KpiRefresh id={id} onSaved={setEditedMetric} />}<MetricEntry product={id} kpis={metric.kpis || []} onSaved={setEditedMetric} /></> : undefined} />}
   </div>;
   const checkPanel = (detail || checks.length > 0) && <Notes title="確認事項" notes={detail ? checks : checks.slice(0, 2)} help={guides.check}>
     {noteEntry("check", "確認事項")}

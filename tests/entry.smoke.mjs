@@ -18,6 +18,7 @@ const env = {
   PORT: String(port),
   PORTAL_DB: join(dir, "test.sqlite"),
   PORTAL_GOOGLE_CREDENTIALS: join(dir, "no-google-credentials.json"),
+  PORTAL_KPI_CREDENTIALS: join(dir, "no-kpi-credentials.json"),
   NEXT_TELEMETRY_DISABLED: "1",
 };
 const dev = process.argv.includes("--dev");
@@ -51,6 +52,12 @@ try {
   assert.match(home, /local起動確認/);
   assert.match(home, /取得の進捗/);
   assert.match(home, /分析を取得/);
+  assert.match(home, /主要指標を取得/);
+  assert.equal((await fetch(url + "/api/kpis/waitin")).status, 405);
+  assert.equal((await fetch(url + "/api/kpis/waitin", {method: "POST", headers: {origin: "https://evil.test"}})).status, 403);
+  const missingKpis = await fetch(url + "/api/kpis/waitin", {method: "POST", headers: {origin: url}});
+  assert.equal(missingKpis.status, 200);
+  assert.equal((await missingKpis.json()).state, "notConfigured");
   assert.match(home.replace(/<!--.*?-->/g, ""), /local 未確認/);
   assert.doesNotMatch(home, /local 確認中/);
   const cloud = await (await read("/cloud")).text();
