@@ -317,7 +317,7 @@ function SocialLinks({ name, resources }) {
 }
 
 const localLabels = {
-  starting: "起動中", stopping: "停止中",
+  unchecked: "未確認", starting: "起動中", stopping: "停止中",
   slow: "起動待ち", mixed: "接続先が競合", busy: "空きポートなし",
   dependencies: "依存関係が未準備", missing: "作業フォルダなし",
   failed: "起動失敗", unhealthy: "ページ表示エラー", unsupported: "Macで利用可能", unavailable: "状態を取得できません",
@@ -377,7 +377,7 @@ function LocalDevelopment(props) {
 }
 
 function WebDevelopment({ id, name, local, showOnLoad, compact = false, overviewState, onStatus }) {
-  const [current, setCurrent] = useState({state: "checking"});
+  const [current, setCurrent] = useState({state: "unchecked"});
   const [pending, setPending] = useState(false);
   const sequence = useRef(0);
   const mutation = useRef(false);
@@ -420,12 +420,8 @@ function WebDevelopment({ id, name, local, showOnLoad, compact = false, overview
   }, [request]);
   useEffect(() => {
     if (showOnLoad) showDialog(null);
-    else if (!compact) void request();
-    const refresh = () => { if (!compact || dialog.current?.open) void request(); };
-    window.addEventListener("focus", refresh);
     return () => {
       ++sequence.current;
-      window.removeEventListener("focus", refresh);
       try { launchTab.current?.close(); } catch {}
     };
   }, [request, showDialog, showOnLoad, compact]);
@@ -473,6 +469,8 @@ function WebDevelopment({ id, name, local, showOnLoad, compact = false, overview
           ? <span role="status">local 確認中</span>
           : <button type="button" className="check-button" ref={primaryControl}
               aria-haspopup="dialog" onClick={openDialog}>local {display.state === "idle" ? "起動" : localLabels[display.state]}</button>}
+      {!compact && <button type="button" className="check-button secondary-button"
+        onClick={() => void request()} disabled={pending}>ローカル状態を更新</button>}
       {!compact && display.state === "ready" && display.managed &&
         <button type="button" className="check-button secondary-button" aria-haspopup="dialog"
           onClick={openDialog}>停止</button>}

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Layout, ProductCard } from "../components/Portal";
 import { readPage } from "../lib/page-data.mjs";
 
@@ -6,37 +6,31 @@ export const getServerSideProps = (context) => readPage(context);
 export default function Home({ view }) {
   const [localStates, setLocalStates] = useState({});
   const onLocalStatus = useCallback((id, state) => setLocalStates(states => ({...states, [id]: state})), []);
-  useEffect(() => {
-    let active = true;
-    let running = false;
-    async function refresh() {
-      if (running || document.visibilityState === "hidden") return;
-      running = true;
-      try {
-        const response = await fetch("/api/local-dev?details=1");
-        if (!response.ok) throw new Error();
-        const statuses = await response.json();
-        if (active) setLocalStates(statuses);
-      } catch {
-        if (active) setLocalStates(Object.fromEntries(view.products.map(p => [p.id, {state: "unavailable"}])));
-      } finally {
-        running = false;
-      }
+  const [refreshing, setRefreshing] = useState(false);
+  const refreshingRef = useRef(false);
+  async function refresh() {
+    if (refreshingRef.current) return;
+    refreshingRef.current = true;
+    setRefreshing(true);
+    try {
+      const response = await fetch("/api/local-dev?details=1");
+      if (!response.ok) throw new Error();
+      setLocalStates(await response.json());
+    } catch {
+      setLocalStates(Object.fromEntries(view.products.map(p => [p.id, {state: "unavailable"}])));
+    } finally {
+      refreshingRef.current = false;
+      setRefreshing(false);
     }
-    void refresh();
-    const timer = setInterval(refresh, 10000);
-    window.addEventListener("focus", refresh);
-    document.addEventListener("visibilitychange", refresh);
-    return () => {
-      active = false;
-      clearInterval(timer);
-      window.removeEventListener("focus", refresh);
-      document.removeEventListener("visibilitychange", refresh);
-    };
-  }, [view.products]);
+  }
   return (
     <Layout title="プロダクト">
       <h1 className="visually-hidden">プロダクト</h1>
+      <div className="local-actions">
+        <button type="button" className="check-button" onClick={refresh} disabled={refreshing}>
+          {refreshing ? "ローカル状態を確認中" : "ローカル状態を更新"}
+        </button>
+      </div>
       <div className="grid">
         {view.products.map((p) => (
           <ProductCard key={p.id} product={p} localState={localStates[p.id]} onLocalStatus={onLocalStatus} />
